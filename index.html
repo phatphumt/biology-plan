@@ -130,6 +130,11 @@ body.vlist .cal{display:none}body:not(.vlist) .ledger{display:none}
 .dayf{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px;color:var(--muted);margin:4px 0 8px}
 .dayf small{color:var(--late);font-size:13px}
 .dayf .stepper input{flex:none;color:var(--ink);font-size:15px}
+.timef{display:grid;gap:8px;justify-items:start;font-size:14px;color:var(--muted);margin:4px 0 8px}
+.timef div{display:flex;align-items:center;gap:8px}
+.timef input{height:40px;font-size:15px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:0 8px}
+.timef small{color:var(--late);font-size:13px}
+.sess .at{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
 .cell .mm.own{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
 .posf{grid-column:2/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
 .posf input{width:96px;height:40px;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:0 10px}
@@ -434,6 +439,24 @@ function fixFromPlan(from){const{out}=plan(from),next={};
     if(all.length)next[x.i]=all.map(p=>[iso(p.date),p.from,p.to])}
   st.fixed=next;st.locked=true;st.lockedOn=iso(new Date())}
 const mins=p=>Math.round((p.to-p.from)/st.speed*(1+(+st.extra||0))/60);
+
+/* Clock times for weekends and holidays. A holiday is a weekday given more hours than usual. */
+const BLOCKS=[["09:00","12:00"],["13:00","17:00"],["19:00","22:00"]],BREAK=10;
+const blocks=()=>st.blocks||BLOCKS;
+const isOff=d=>d.getDay()%6===0||(ownH(iso(d))??0)>usualH(d);
+const toMin=t=>{const[h,m]=t.split(":").map(Number);return h*60+m};
+const toClock=m=>String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+/* lays the day's sessions into the study times in order; returns one label per session */
+function timesFor(date,rows){
+  if(!isOff(date))return rows.map(()=>null);
+  const B=blocks().map(b=>b.map(toMin));let k=0,t=B[0][0];
+  return rows.map(r=>{let need=mins(r.p);const got=[];
+    while(need>0&&k<B.length){const room=B[k][1]-t;
+      if(room<=0||(room<15&&need>room)){k++;if(k<B.length)t=B[k][0];continue}
+      const take=Math.min(need,room);got.push(toClock(t)+"–"+toClock(t+take));t+=take;need-=take}
+    t+=BREAK;
+    if(need>0)got.push((got.length?"then ":"")+fmtMin(need)+" after "+toClock(B[B.length-1][1]));
+    return got.join(", ")})}
 const watchUrl=(i,from)=>`https://www.youtube.com/watch?v=${VID[i-1]}&list=${LIST}&index=${i}`+(from?`&t=${from}s`:"");
 const settingsTxt=()=>(HW()===+st.hours?st.hours+" h a day":st.hours+" h weekdays, "+HW()+" h weekends")+" · "+st.speed+"× pace · notes +"+Math.round((+st.extra||0)*100)+"% · "+[1,2,3,4,5,6,0].filter(d=>st.days.includes(d)).map(d=>DOW[d]).join(" ");
 let DL=null;
@@ -450,10 +473,11 @@ function buildJSON(){
     schedule:Object.entries(byDate).map(([date,sessions])=>({date,weekday:DOW[parse(date).getDay()],study_minutes:sessions.reduce((a,s)=>a+s.study_minutes,0),sessions})),
     lectures:L.map(x=>({lecture:x.i,section:x.s,title:x.t,duration:x.d,included:!st.skip[x.i],completed:!!st.done[x.i],video_url:watchUrl(x.i),notes:NOTES[x.i-1].map(([t,id])=>({title:t,url:`https://drive.google.com/file/d/${id}/view`}))}))},null,2)}
 function buildDigest(){
-  const days={};
-  for(const r of sched()){const x=r.x,done=partDone(r),pos=PG(x.i),from=!done&&pos>r.p.from?pos:r.p.from;
+  const days={},rows=sched(),at=new Map();
+  for(const ds of new Set(rows.map(r=>iso(r.p.date)))){const it=rows.filter(r=>iso(r.p.date)===ds);timesFor(it[0].p.date,it).forEach((t,k)=>at.set(it[k],t))}
+  for(const r of rows){const x=r.x,done=partDone(r),pos=PG(x.i),from=!done&&pos>r.p.from?pos:r.p.from;
     const d=days[iso(r.p.date)]||(days[iso(r.p.date)]={hours:hoursOn(r.p.date),items:[]});
-    d.items.push({n:x.i,title:x.t,part:r.n>1?`part ${r.j+1} of ${r.n}`:null,minutes:mins(r.p),from:from?clock(from):null,url:watchUrl(x.i,from),done})}
+    d.items.push({n:x.i,title:x.t,part:[at.get(r),r.n>1?`part ${r.j+1} of ${r.n}`:null].filter(Boolean).join(", ")||null,minutes:mins(r.p),from:from?clock(from):null,url:watchUrl(x.i,from),done})}
   return{days}}
 const SECCOL={"Cell Biology":[47,111,163],"Genetics":[138,79,158],"Botany":[61,138,74],"Zoology":[176,87,58],"Ecology, Evolution, Ethology":[154,122,28],"Taxonomy":[79,101,120]};
 function buildPDF(){
@@ -608,8 +632,10 @@ function renderCal(){
   let d=`<h3>${sd.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})}${it.length?` <span class="num">${fmtMin(tot)} of study</span>`:""}</h3>`;
   if(selDay>=today){const hrs=hoursOn(sd),own=ownH(selDay)!=null,when=sd.toLocaleDateString("en-GB",{day:"numeric",month:"short"});
     d+=`<div class="dayh"><span>${hrs?fmtMin(hrs*60)+" available":"Day off"}${own?", changed from "+(usualH(sd)?fmtMin(usualH(sd)*60):"a rest day"):""}.</span><button type="button" class="act" id="dayBtn" aria-expanded="false" aria-controls="dayForm">Change hours for this day</button></div><form class="dayf" id="dayForm" hidden novalidate><label for="dayH">Hours on ${when}</label><div class="stepper"><button type="button" class="stp" data-step="-0.25" aria-label="Fewer hours">−</button><input id="dayH" type="number" min="0" max="12" step="0.25" inputmode="decimal" value="${hrs}"><span class="unit">h</span><button type="button" class="stp" data-step="0.25" aria-label="More hours">+</button></div><button class="ghost">Save</button>${own?'<button type="button" class="act" id="dayReset">Use usual hours</button>':""}<small role="alert"></small></form>`}
+  if(selDay>=today&&isOff(sd)&&isStudy(sd)){const B=blocks();
+    d+=`<div class="dayh"><span class="num">Study times: ${B.map(b=>b.join("–")).join(", ")}.</span><button type="button" class="act" id="timeBtn" aria-expanded="false" aria-controls="timeForm">Change times</button></div><form class="timef" id="timeForm" hidden novalidate><span>Used on every weekend and holiday. Leave a row empty to drop it.</span>${[0,1,2].map(k=>`<div><input type="time" aria-label="Block ${k+1} start" value="${B[k]?B[k][0]:""}">to<input type="time" aria-label="Block ${k+1} end" value="${B[k]?B[k][1]:""}"></div>`).join("")}<button class="ghost">Save times</button><small role="alert"></small></form>`}
   if(!it.length)d+=`<p class="empty">${isStudy(sd)?"Nothing is scheduled for this day.":"A day of rest."}</p>`;
-  const next=it.findIndex(r=>!partDone(r));
+  const next=it.findIndex(r=>!partDone(r)),at=timesFor(sd,it);
   it.forEach((r,ri)=>{const x=r.x,state=partState(r),dn2=state==="done",pos=PG(x.i);
     const resume=!dn2&&pos>0&&pos>=r.p.from-1;
     const from=resume?pos:r.p.from;
@@ -617,7 +643,7 @@ function renderCal(){
     const meta=[x.s,r.n>1?`Part ${r.j+1} of ${r.n}, ${clock(r.p.from)}–${clock(r.p.to)}`:r.p.from?`Rest of video, ${clock(r.p.from)}–${clock(r.p.to)}`:`Video ${x.d}`,fmtMin(mins(r.p))];
     if(state==="late")meta.push("behind");
     const notes=NOTES[x.i-1].map(([t,id])=>{const a=/annotated/.test(t);return`<a class="act" href="https://drive.google.com/file/d/${id}/view" ${EXT} title="${t}">${a?SVG_PEN:SVG_DOC}${a?"My notes":"Notes"}</a>`}).join("");
-    d+=`<div class="sess${dn2?" isdone":""}${state==="late"?" late":""}"><label class="ck2" title="Mark done"><input type="checkbox" data-r="${ri}" ${dn2?"checked":""} aria-label="Mark lecture ${x.i}${r.n>1?" part "+(r.j+1):""} done"></label><div class="info" style="--c:${COL(x.s)}"><div class="tt">${x.i}. ${x.t}</div><div class="meta">${meta.join(" · ")}</div></div><div class="acts"><a class="btn${ri===next?" primary":""}" href="${watchUrl(x.i,from)}" ${EXT}>${label}</a>${notes}<button type="button" class="act" data-pos="${ri}" aria-expanded="false">Set position</button></div><form class="posf" data-r="${ri}" hidden novalidate><label for="pos${ri}">Stopped at</label><input id="pos${ri}" value="${pos?clock(pos):""}" placeholder="45:00" autocomplete="off"><button class="ghost">Save position</button><small role="alert"></small></form></div>`});
+    d+=`<div class="sess${dn2?" isdone":""}${state==="late"?" late":""}"><label class="ck2" title="Mark done"><input type="checkbox" data-r="${ri}" ${dn2?"checked":""} aria-label="Mark lecture ${x.i}${r.n>1?" part "+(r.j+1):""} done"></label><div class="info" style="--c:${COL(x.s)}">${at[ri]?`<div class="at">${at[ri]}</div>`:""}<div class="tt">${x.i}. ${x.t}</div><div class="meta">${meta.join(" · ")}</div></div><div class="acts"><a class="btn${ri===next?" primary":""}" href="${watchUrl(x.i,from)}" ${EXT}>${label}</a>${notes}<button type="button" class="act" data-pos="${ri}" aria-expanded="false">Set position</button></div><form class="posf" data-r="${ri}" hidden novalidate><label for="pos${ri}">Stopped at</label><input id="pos${ri}" value="${pos?clock(pos):""}" placeholder="45:00" autocomplete="off"><button class="ghost">Save position</button><small role="alert"></small></form></div>`});
   CALIT=it;$("calDay").innerHTML=d;
 }
 let VIEW="cal";try{VIEW=localStorage.getItem("bioView")||"cal"}catch(e){}
@@ -654,6 +680,13 @@ $("calDay").addEventListener("submit",e=>{if(e.target.id!=="dayForm")return;e.pr
   const raw=$("dayH").value,v=Math.round(+raw*4)/4;
   if(raw===""||!(v>=0&&v<=12)){e.target.querySelector("small").textContent="Type a number of hours from 0 to 12.";return}
   setDayHours(v)});
+
+$("calDay").addEventListener("click",e=>{const b=e.target.closest("#timeBtn");if(!b)return;const f=$("timeForm");f.hidden=!f.hidden;b.setAttribute("aria-expanded",String(!f.hidden));if(!f.hidden)f.querySelector("input").focus()});
+$("calDay").addEventListener("submit",e=>{const f=e.target;if(f.id!=="timeForm")return;e.preventDefault();
+  const v=[...f.querySelectorAll("div")].map(row=>[...row.querySelectorAll("input")].map(i=>i.value)).filter(b=>b[0]||b[1]);
+  const bad=!v.length?"Fill in at least one row.":v.some(b=>!b[0]||!b[1]||b[1]<=b[0])?"Each row needs a start and a later end.":v.some((b,k)=>k&&b[0]<v[k-1][1])?"Put the rows in order, without overlaps.":"";
+  if(bad){f.querySelector("small").textContent=bad;return}
+  selAuto=false;withUndo("Study times saved",()=>st.blocks=v);$("timeBtn")?.focus()});
 
 $("lock").addEventListener("click",()=>{const b=$("lock");
   if(st.locked){
