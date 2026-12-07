@@ -131,7 +131,9 @@ body.vlist .cal{display:none}body:not(.vlist) .ledger{display:none}
 .dayf small{color:var(--late);font-size:13px}
 .dayf .stepper input{flex:none;color:var(--ink);font-size:15px}
 .timef{display:grid;gap:8px;justify-items:start;font-size:14px;color:var(--muted);margin:4px 0 8px}
-.timef div{display:flex;align-items:center;gap:8px}
+.timef div,.timef label{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.timef select{height:40px;font-size:15px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:0 8px}
+.timef input[type=number]{width:72px}
 .timef input{height:40px;font-size:15px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:0 8px}
 .timef small{color:var(--late);font-size:13px}
 .sess .at{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
@@ -441,20 +443,30 @@ function fixFromPlan(from){const{out}=plan(from),next={};
 const mins=p=>Math.round((p.to-p.from)/st.speed*(1+(+st.extra||0))/60);
 
 /* Clock times for weekends and holidays. A holiday is a weekday given more hours than usual. */
-const BLOCKS=[["09:00","12:00"],["13:00","17:00"],["19:00","22:00"]],BREAK=10;
-const blocks=()=>st.blocks||BLOCKS;
+const BLOCKS=[["09:00","12:00"],["13:00","17:00"],["19:00","22:00"]],MAXBLOCKS=8;
+/* the closest setting wins: this date, then this kind of day, then the shared times */
+const kindOf=d=>d.getDay()===6?"sat":d.getDay()===0?"sun":"hol";
+const KINDS={sat:"Saturday",sun:"Sunday",hol:"holiday"};
+const levelOf=d=>st.dayBlocks?.[iso(d)]?"date":st.kindBlocks?.[kindOf(d)]?"kind":"all";
+const blocksFor=d=>st.dayBlocks?.[iso(d)]||st.kindBlocks?.[kindOf(d)]||st.blocks||BLOCKS;
+const brk=()=>st.brk??10;
 const isOff=d=>d.getDay()%6===0||(ownH(iso(d))??0)>usualH(d);
 const toMin=t=>{const[h,m]=t.split(":").map(Number);return h*60+m};
 const toClock=m=>String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
 /* lays the day's sessions into the study times in order; returns one label per session */
+const blockRow=(b,k)=>`<div class="block"><input type="time" aria-label="Block ${k+1} start" value="${b?b[0]:""}">to<input type="time" aria-label="Block ${k+1} end" value="${b?b[1]:""}"></div>`;
+function timeEditor(d){
+  const B=blocksFor(d),level=levelOf(d),kind=KINDS[kindOf(d)];
+  const opt=(v,t)=>`<option value="${v}"${v===level?" selected":""}>${t}</option>`;
+  return`<div class="dayh"><span class="num">Study times${level==="date"?" for this date":level==="kind"?" for every "+kind:""}: ${B.map(b=>b.join("–")).join(", ")}.</span><button type="button" class="act" id="timeBtn" aria-expanded="false" aria-controls="timeForm">Change times</button></div><form class="timef" id="timeForm" hidden novalidate><span>Leave a row empty to drop it.</span>${B.map(blockRow).join("")}${B.length<MAXBLOCKS?'<button type="button" class="act" id="addBlock">Add a block</button>':""}<label>Break between lectures<input id="brk" type="number" min="0" max="60" step="5" inputmode="numeric" value="${brk()}">minutes, on every day</label><label>Use these times for<select id="timeFor">${opt("date","This date only")}${opt("kind","Every "+kind)}${opt("all","All weekends and holidays")}</select></label><button class="ghost">Save times</button>${level!=="all"?`<button type="button" class="act" id="timeReset">${level==="date"?"Remove this date's times":"Remove "+kind+" times"}</button>`:""}<small role="alert"></small></form>`}
 function timesFor(date,rows){
   if(!isOff(date))return rows.map(()=>null);
-  const B=blocks().map(b=>b.map(toMin));let k=0,t=B[0][0];
+  const B=blocksFor(date).map(b=>b.map(toMin));let k=0,t=B[0][0];
   return rows.map(r=>{let need=mins(r.p);const got=[];
     while(need>0&&k<B.length){const room=B[k][1]-t;
       if(room<=0||(room<15&&need>room)){k++;if(k<B.length)t=B[k][0];continue}
       const take=Math.min(need,room);got.push(toClock(t)+"–"+toClock(t+take));t+=take;need-=take}
-    t+=BREAK;
+    t+=brk();
     if(need>0)got.push((got.length?"then ":"")+fmtMin(need)+" after "+toClock(B[B.length-1][1]));
     return got.join(", ")})}
 const watchUrl=(i,from)=>`https://www.youtube.com/watch?v=${VID[i-1]}&list=${LIST}&index=${i}`+(from?`&t=${from}s`:"");
@@ -632,8 +644,7 @@ function renderCal(){
   let d=`<h3>${sd.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})}${it.length?` <span class="num">${fmtMin(tot)} of study</span>`:""}</h3>`;
   if(selDay>=today){const hrs=hoursOn(sd),own=ownH(selDay)!=null,when=sd.toLocaleDateString("en-GB",{day:"numeric",month:"short"});
     d+=`<div class="dayh"><span>${hrs?fmtMin(hrs*60)+" available":"Day off"}${own?", changed from "+(usualH(sd)?fmtMin(usualH(sd)*60):"a rest day"):""}.</span><button type="button" class="act" id="dayBtn" aria-expanded="false" aria-controls="dayForm">Change hours for this day</button></div><form class="dayf" id="dayForm" hidden novalidate><label for="dayH">Hours on ${when}</label><div class="stepper"><button type="button" class="stp" data-step="-0.25" aria-label="Fewer hours">−</button><input id="dayH" type="number" min="0" max="12" step="0.25" inputmode="decimal" value="${hrs}"><span class="unit">h</span><button type="button" class="stp" data-step="0.25" aria-label="More hours">+</button></div><button class="ghost">Save</button>${own?'<button type="button" class="act" id="dayReset">Use usual hours</button>':""}<small role="alert"></small></form>`}
-  if(selDay>=today&&isOff(sd)&&isStudy(sd)){const B=blocks();
-    d+=`<div class="dayh"><span class="num">Study times: ${B.map(b=>b.join("–")).join(", ")}.</span><button type="button" class="act" id="timeBtn" aria-expanded="false" aria-controls="timeForm">Change times</button></div><form class="timef" id="timeForm" hidden novalidate><span>Used on every weekend and holiday. Leave a row empty to drop it.</span>${[0,1,2].map(k=>`<div><input type="time" aria-label="Block ${k+1} start" value="${B[k]?B[k][0]:""}">to<input type="time" aria-label="Block ${k+1} end" value="${B[k]?B[k][1]:""}"></div>`).join("")}<button class="ghost">Save times</button><small role="alert"></small></form>`}
+  if(selDay>=today&&isOff(sd)&&isStudy(sd))d+=timeEditor(sd);
   if(!it.length)d+=`<p class="empty">${isStudy(sd)?"Nothing is scheduled for this day.":"A day of rest."}</p>`;
   const next=it.findIndex(r=>!partDone(r)),at=timesFor(sd,it);
   it.forEach((r,ri)=>{const x=r.x,state=partState(r),dn2=state==="done",pos=PG(x.i);
@@ -681,12 +692,23 @@ $("calDay").addEventListener("submit",e=>{if(e.target.id!=="dayForm")return;e.pr
   if(raw===""||!(v>=0&&v<=12)){e.target.querySelector("small").textContent="Type a number of hours from 0 to 12.";return}
   setDayHours(v)});
 
-$("calDay").addEventListener("click",e=>{const b=e.target.closest("#timeBtn");if(!b)return;const f=$("timeForm");f.hidden=!f.hidden;b.setAttribute("aria-expanded",String(!f.hidden));if(!f.hidden)f.querySelector("input").focus()});
+$("calDay").addEventListener("click",e=>{const b=e.target.closest("#timeBtn,#addBlock,#timeReset");if(!b)return;const f=$("timeForm");
+  if(b.id==="timeBtn"){f.hidden=!f.hidden;b.setAttribute("aria-expanded",String(!f.hidden));if(!f.hidden)f.querySelector("input").focus()}
+  else if(b.id==="addBlock"){const n=f.querySelectorAll(".block").length;b.insertAdjacentHTML("beforebegin",blockRow(null,n));if(n+1>=MAXBLOCKS)b.remove();f.querySelectorAll(".block")[n].querySelector("input").focus()}
+  else{const d=parse(selDay),level=levelOf(d);selAuto=false;
+    withUndo("Study times removed",()=>{if(level==="date")delete st.dayBlocks[selDay];else delete st.kindBlocks[kindOf(d)]});$("timeBtn")?.focus()}});
 $("calDay").addEventListener("submit",e=>{const f=e.target;if(f.id!=="timeForm")return;e.preventDefault();
-  const v=[...f.querySelectorAll("div")].map(row=>[...row.querySelectorAll("input")].map(i=>i.value)).filter(b=>b[0]||b[1]);
-  const bad=!v.length?"Fill in at least one row.":v.some(b=>!b[0]||!b[1]||b[1]<=b[0])?"Each row needs a start and a later end.":v.some((b,k)=>k&&b[0]<v[k-1][1])?"Put the rows in order, without overlaps.":"";
+  const v=[...f.querySelectorAll(".block")].map(row=>[...row.querySelectorAll("input")].map(i=>i.value)).filter(b=>b[0]||b[1]);
+  const gap=+$("brk").value,to=$("timeFor").value,d=parse(selDay);
+  const bad=!v.length?"Fill in at least one row.":v.some(b=>!b[0]||!b[1]||b[1]<=b[0])?"Each row needs a start and a later end.":v.some((b,k)=>k&&b[0]<v[k-1][1])?"Put the rows in order, without overlaps.":$("brk").value===""||!(gap>=0&&gap<=60)?"The break can be 0 to 60 minutes.":"";
   if(bad){f.querySelector("small").textContent=bad;return}
-  selAuto=false;withUndo("Study times saved",()=>st.blocks=v);$("timeBtn")?.focus()});
+  selAuto=false;
+  withUndo("Study times saved",()=>{st.brk=Math.round(gap);
+    if(to==="date")(st.dayBlocks=st.dayBlocks||{})[selDay]=v;
+    else{if(st.dayBlocks)delete st.dayBlocks[selDay];
+      if(to==="kind")(st.kindBlocks=st.kindBlocks||{})[kindOf(d)]=v;
+      else{st.blocks=v;delete st.kindBlocks}}});
+  $("timeBtn")?.focus()});
 
 $("lock").addEventListener("click",()=>{const b=$("lock");
   if(st.locked){
