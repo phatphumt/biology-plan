@@ -64,19 +64,21 @@ const Sync = (() => {
     } finally { busy = false }
   }
 
-  const idle = () => app.status(get(CODE) || !cfg().url ? "Saved on this device" : "Saved on this device only. Open your private sync link here to sync.");
+  const idle = () => app.status(get(CODE) || !cfg().url ? "Saved on this device" : "Saved on this device only. To sync, copy your private link and press Ctrl+V here.");
 
   // The private link carries the key after "#", which is never sent to the web server.
+  function join(key) {
+    if (get(CODE) === key) return;
+    // joining: what is already in the database wins over this device
+    set(PENDING, null);
+    set(CODE, key);
+    rev = null; refreshed = false;
+  }
   function takeLink() {
     const m = location.hash.match(/^#key=([A-Za-z0-9]+)$/);
     if (!m) return false;
     history.replaceState(null, "", location.pathname + location.search);
-    if (get(CODE) !== m[1]) {
-      // joining: what is already in the database wins over this device
-      set(PENDING, null);
-      set(CODE, m[1]);
-      rev = null; refreshed = false;
-    }
+    join(m[1]);
     return true;
   }
 
@@ -86,6 +88,12 @@ const Sync = (() => {
       takeLink();
       idle();
       run();
+      // the app has no address bar, so the link can also be pasted onto the page
+      document.addEventListener("paste", e => {
+        if (e.target.closest && e.target.closest("input, textarea")) return;
+        const m = (e.clipboardData?.getData("text") || "").trim().match(/#key=([A-Za-z0-9]+)$/);
+        if (m) { join(m[1]); app.status("Connecting…"); run() }
+      });
       window.addEventListener("hashchange", () => { if (takeLink()) run() });
       setInterval(() => { if (!document.hidden) run() }, 30000);
       document.addEventListener("visibilitychange", () => { if (!document.hidden) run() });
