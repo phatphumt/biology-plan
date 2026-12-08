@@ -207,7 +207,12 @@ body:has(dialog[open]){overflow:hidden}
 .qrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .qrow button{flex:none}
 .ans{margin-top:6px;padding:8px 10px;border-radius:8px;background:var(--bg);white-space:pre-wrap}
-.qacts{display:flex;gap:10px}
+.qacts{display:flex;gap:10px;flex:none}
+.dbtns{display:flex;gap:8px;flex:none}
+#lec:not(.editing) .dbox form{display:none}
+#lec:not(.editing) .dbox{padding-bottom:20px}
+#lecEmpty{display:grid;gap:12px;justify-items:start;padding:8px 0;color:var(--muted)}
+#lecEmpty p{margin:0}
 .lk{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .lk a{display:inline-flex;align-items:center;gap:8px;min-height:40px;color:var(--ink);text-underline-offset:3px}
 .lk a svg{flex:none}
@@ -375,15 +380,16 @@ header button.link{padding:0;min-height:32px}
 
 <dialog id="lec" aria-labelledby="lecT">
 <div class="dbox">
-<div class="dhead"><div><h2 id="lecT"></h2><p id="lecSub"></p></div><button type="button" class="ghost" id="lecX" aria-label="Close">✕</button></div>
-<h3>Questions</h3>
+<div class="dhead"><div><h2 id="lecT"></h2><p id="lecSub"></p></div><div class="dbtns"><button type="button" class="ghost" id="lecMode">Edit</button><button type="button" class="ghost" id="lecX" aria-label="Close">✕</button></div></div>
+<div id="lecEmpty" hidden><p>No questions or links for this lecture yet.</p><button type="button" class="primary" id="lecAdd">Add questions and links</button></div>
+<h3 id="qH">Questions</h3>
 <ul id="qList"></ul>
 <form id="qForm" novalidate>
 <input id="qQ" aria-label="Question" placeholder="Type a new question…" autocomplete="off">
 <textarea id="qA" rows="2" aria-label="Answer" placeholder="Its answer…"></textarea>
 <div><button class="primary" id="qSave">Add</button><button type="button" class="act" id="qCancel" hidden>Cancel</button><small id="qErr" role="alert"></small></div>
 </form>
-<h3>My notes</h3>
+<h3 id="lH">My notes</h3>
 <ul id="lList"></ul>
 <form id="lForm" novalidate>
 <input id="lU" type="url" aria-label="Drive link" placeholder="Paste a Drive link…" autocomplete="off">
@@ -739,38 +745,49 @@ function renderReview(){
   const xs=L.filter(x=>x.s===cur),a=xs.filter(started).reverse(),b=xs.filter(x=>!started(x));
   $("revList").innerHTML=a.map(row).join("")+(b.length?"<h3>Not started yet</h3>"+b.map(row).join(""):"");
 }
-let lecI=null,lecFrom=null,editId=null,downOut=false;
+let lecI=null,lecFrom=null,lecMode="view",editId=null,downOut=false;
 const shown=new Set();
+/* the pop-up only shows questions and links; Edit swaps in the add boxes, Edit, Delete and Remove */
 function renderLec(){
-  const x=L[lecI-1];
-  $("lecT").textContent=`${x.i}. ${x.t}`;$("lecSub").textContent=x.s;
-  $("qList").innerHTML=cardsOf(lecI).map(c=>{const open=shown.has(c.id),id=esc(c.id);
-    return`<li><div class="qrow"><span>${esc(c.q)}</span><button type="button" class="ghost" data-act="show" data-id="${id}" aria-expanded="${open}">${open?"Hide answer":"Show answer"}</button></div>${open?`<div class="ans">${c.a?esc(c.a):"No answer written."}</div><div class="qacts"><button type="button" class="act" data-act="edit" data-id="${id}">Edit</button><button type="button" class="act" data-act="del" data-id="${id}">Delete</button></div>`:""}</li>`}).join("")||'<li class="empty">No questions yet. Write one you want to answer from memory.</li>';
-  $("lList").innerHTML=linksOf(lecI).map(l=>`<li class="lk"><a href="${/^https:\/\//i.test(l.url)?esc(l.url):"#"}" ${EXT}>${SVG_DOC}<span>${esc(l.name)}</span></a><button type="button" class="act" data-act="unlink" data-id="${esc(l.id)}">Remove</button></li>`).join("");
+  const x=L[lecI-1],ed=lecMode==="edit",cs=cardsOf(lecI),ls=linksOf(lecI),none=!ed&&!cs.length&&!ls.length;
+  $("lec").classList.toggle("editing",ed);
+  $("lecT").textContent=`${x.i}. ${x.t}`;$("lecSub").textContent=ed?"Editing questions and links":x.s;
+  $("lecMode").textContent=ed?"Done":"Edit";$("lecMode").className=ed?"primary":"ghost";$("lecMode").hidden=none;$("lecX").hidden=ed;
+  $("lecEmpty").hidden=!none;$("qH").hidden=none;$("lH").hidden=!ed&&!ls.length;
+  $("qList").innerHTML=cs.map(c=>{const open=shown.has(c.id),id=esc(c.id),ans=`<div class="ans">${c.a?esc(c.a):"No answer written."}</div>`;
+    return ed?`<li><div class="qrow"><span>${esc(c.q)}</span><span class="qacts"><button type="button" class="act" data-act="edit" data-id="${id}">Edit</button><button type="button" class="act" data-act="del" data-id="${id}">Delete</button></span></div>${ans}</li>`
+      :`<li><div class="qrow"><span>${esc(c.q)}</span><button type="button" class="ghost" data-act="show" data-id="${id}" aria-expanded="${open}">${open?"Hide answer":"Show answer"}</button></div>${open?ans:""}</li>`}).join("")
+    ||(none?"":`<li class="empty">${ed?"No questions yet. Write one you want to answer from memory.":"No questions yet."}</li>`);
+  $("lList").innerHTML=ls.map(l=>`<li class="lk"><a href="${/^https:\/\//i.test(l.url)?esc(l.url):"#"}" ${EXT}>${SVG_DOC}<span>${esc(l.name)}</span></a>${ed?`<button type="button" class="act" data-act="unlink" data-id="${esc(l.id)}">Remove</button>`:""}</li>`).join("");
 }
+function setMode(m,add){lecMode=m;renderLec();(add?$("qQ"):$("lecMode").hidden?$("lecAdd"):$("lecMode")).focus()}
 function setEdit(c){editId=c?c.id:null;$("qQ").value=c?c.q:"";$("qA").value=c?c.a:"";$("qSave").textContent=c?"Save":"Add";$("qCancel").hidden=!c;$("qErr").textContent=""}
 /* an unfinished question stays in the boxes if the same lecture is reopened */
 function openLec(i,from){
   if(i!==lecI){lecI=i;setEdit(null);$("lU").value=$("lN").value=$("lErr").textContent=""}
-  lecFrom=from;shown.clear();renderLec();
+  lecFrom=from;lecMode="view";shown.clear();renderLec();
   $("lec").appendChild($("toast"));/* a modal blocks everything outside it, so Undo moves in */
-  $("lec").showModal();$("lec").scrollTop=0}
+  $("lec").showModal();$("lec").scrollTop=0;if(!$("lecEmpty").hidden)$("lecAdd").focus()}
 const outside=e=>{const r=$("lec").getBoundingClientRect();return e.target===$("lec")&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)};
 document.addEventListener("click",e=>{const b=e.target.closest("[data-lec]");if(b)openLec(+b.dataset.lec,b.closest("#calDay,#rows,#revList")?.id)});
 $("subs").addEventListener("click",e=>{const b=e.target.closest("[data-sub]");if(!b)return;revSub=b.dataset.sub;try{localStorage.setItem("bioRevSub",revSub)}catch(x){}
   renderReview();$("subs").querySelector('[aria-pressed="true"]').focus()});
 $("lec").addEventListener("close",()=>{document.querySelector(".wrap").appendChild($("toast"));
   if(lecFrom)document.querySelector(`#${lecFrom} [data-lec="${lecI}"]`)?.focus({preventScroll:true})});
+/* Esc leaves editing first, then closes */
+$("lec").addEventListener("cancel",e=>{if(lecMode==="edit"){e.preventDefault();setMode("view")}});
 $("lec").addEventListener("pointerdown",e=>downOut=outside(e));
 $("lec").addEventListener("click",e=>{
-  if(downOut&&outside(e)){$("lec").close();return}
+  if(downOut&&outside(e)){lecMode==="edit"?setMode("view"):$("lec").close();return}
   if(e.target.closest("#lecX")){$("lec").close();return}
+  if(e.target.closest("#lecMode")){setMode(lecMode==="edit"?"view":"edit");return}
+  if(e.target.closest("#lecAdd")){setMode("edit",true);return}
   if(e.target.closest("#qCancel")){setEdit(null);return}
   const b=e.target.closest("[data-act]");if(!b)return;
-  const i=lecI,id=b.dataset.id,act=b.dataset.act,focus=q=>($("lec").querySelector(q)||$("lecX")).focus();
+  const i=lecI,id=b.dataset.id,act=b.dataset.act,focus=q=>($("lec").querySelector(q)||$("lecMode")).focus();
   if(act==="show"){shown.has(id)?shown.delete(id):shown.add(id);renderLec();focus(`[data-act="show"][data-id="${id}"]`)}
   else if(act==="edit"){setEdit(cardsOf(i).find(c=>c.id===id));$("qQ").focus()}
-  else if(act==="del"){if(editId===id)setEdit(null);withUndo("Question deleted",()=>st.cards[i]=st.cards[i].filter(c=>c.id!==id));focus('[data-act="show"]')}
+  else if(act==="del"){if(editId===id)setEdit(null);withUndo("Question deleted",()=>st.cards[i]=st.cards[i].filter(c=>c.id!==id));focus('[data-act="del"]')}
   else if(act==="unlink"){withUndo("Link removed",()=>st.links[i]=st.links[i].filter(l=>l.id!==id));focus('[data-act="unlink"]')}});
 $("qQ").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing&&$("qQ").value.trim()&&!$("qA").value.trim()){e.preventDefault();$("qA").focus()}});
 $("qA").addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();$("qForm").requestSubmit()}});
@@ -850,7 +867,7 @@ $("lock").addEventListener("click",()=>{const b=$("lock");
   else fixFromPlan();
   save();render()});
 $("catchUp").addEventListener("click",()=>withUndo("Rescheduled from today",fixFromPlan));
-$("undo").addEventListener("click",()=>{if(!undoSnap)return;st=JSON.parse(undoSnap);save();render()});
+$("undo").addEventListener("click",()=>{if(!undoSnap)return;st=JSON.parse(undoSnap);save();render();if($("lec").open)($("lecMode").hidden?$("lecAdd"):$("lecMode")).focus()});
 $("toast").addEventListener("focusin",()=>clearTimeout(toastT));
 $("toast").addEventListener("focusout",armToast);
 $("toast").addEventListener("pointerenter",()=>clearTimeout(toastT));
