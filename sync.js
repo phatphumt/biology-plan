@@ -60,11 +60,11 @@ const Sync = (() => {
       app.status(get(PENDING) ? "Saved on this device" : rev ? "Synced " + time() : "Connected. Nothing to upload from this device yet.");
     } catch (e) {
       if (e.badCode) { set(CODE, null); app.status("This sync link no longer works. Open your newest private link.") }
-      else app.status("Cannot reach the database. Saved on this device.");
+      else app.status("Can't sync right now. Saved on this device.");
     } finally { busy = false }
   }
 
-  const idle = () => app.status(get(CODE) || !cfg().url ? "Saved on this device" : "Saved on this device only. To sync, copy your private link and press Ctrl+V here.");
+  const idle = () => app.status(get(CODE) || !cfg().url ? "Saved on this device" : (matchMedia("(pointer:coarse)").matches ? "Not synced yet. Open your private link on this device." : "Not synced yet. Copy your private link, then press Ctrl+V here."));
 
   // The private link carries the key after "#", which is never sent to the web server.
   function join(key) {
