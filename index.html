@@ -223,6 +223,43 @@ body:has(dialog[open]){overflow:hidden}
 .dbox form small{color:var(--late);font-size:13px}
 @media (max-width:599px){#lec{width:100%;height:100%;max-height:100%;margin:0;border:0;border-radius:0}}
 
+/* study: one flashcard at a time, in its own pop-up */
+.studybar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.studybar p{margin:0;font-size:13px;color:var(--muted)}
+#lecStudy{justify-self:start}
+#study{width:min(480px,calc(100% - 32px));max-width:100%;height:min(640px,90vh);max-height:100%;padding:0 16px 10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);overflow:hidden}
+#study[open]{display:flex;flex-direction:column;gap:10px}
+#study::backdrop{background:rgba(0,0,0,.6)}
+.sthead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-top:14px}
+.sthead p{margin:0;width:fit-content;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+#study .pbar{flex:none}
+.stage{position:relative;flex:1;min-height:0;margin:2px 0 8px}
+.stage.more::before{content:"";position:absolute;inset:0;border:1px solid var(--line);border-radius:12px;background:var(--surface);transform:translateY(8px) scale(.95)}
+.fcard{position:absolute;inset:0;display:flex;flex-direction:column;border:1px solid var(--line);border-top:4px solid var(--c);border-radius:12px;background:var(--surface);cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}
+.fcard.drag{cursor:grabbing}
+.flyer{pointer-events:none}
+.cbody{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;padding:14px 18px 18px;text-align:center;overflow-wrap:anywhere}
+.cbody p{margin:0}
+.cfrom{font-size:13px;color:var(--muted)}
+.cmain{margin:auto 0;padding-top:12px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.cq{font-size:20px;font-weight:600;line-height:1.45;white-space:pre-wrap}
+.back .cq{font-size:15px;font-weight:400;color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:12px}
+.ca{font-size:18px;white-space:pre-wrap}
+.stamp{position:absolute;top:38px;padding:2px 12px;border:3px solid;border-radius:8px;background:var(--surface);font-size:20px;font-weight:600;opacity:0;pointer-events:none}
+.stamp.got{left:14px;color:var(--s3);transform:rotate(-10deg)}
+.stamp.again{right:14px;color:var(--s4);transform:rotate(10deg)}
+#stHint{margin:0;text-align:center;font-size:13px;color:var(--muted)}
+.stacts{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:8px}
+.stacts button{padding:0 8px}
+#study kbd{font:11px var(--body);border:1px solid currentColor;border-radius:4px;padding:0 5px;opacity:.6}
+@media (hover:none){#study kbd{display:none}}
+#stUndo{align-self:center}
+#stEnd{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center}
+#stEnd p{margin:0;color:var(--muted)}
+#stEnd #stScore{font-size:26px;font-weight:600;color:var(--ink)}
+#stEnd div{display:flex;gap:8px;margin-top:8px}
+@media (max-width:599px){#study{width:100%;height:100%;max-height:100%;margin:0;border:0;border-radius:0}}
+
 /* progress */
 .progress{display:grid;gap:8px}
 .progress p{margin:0;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -320,7 +357,7 @@ tr.isdone .ttx,.sess.isdone .ttx{background-size:100% 1px}
 .bit{position:fixed;z-index:30;pointer-events:none}
 @keyframes wig{30%{transform:rotate(-14deg) scale(1.18)}60%{transform:rotate(10deg) scale(1.1)}}
 @keyframes fade{from{opacity:0}}
-#lec[open]::backdrop{animation:fade .25s ease-out}
+#lec[open]::backdrop,#study[open]::backdrop{animation:fade .25s ease-out}
 @media (hover:hover){
 .cell:not(.blank):hover{transform:translateY(-3px) rotate(-.8deg);z-index:1}
 .cell:not(.blank):nth-child(even):hover{transform:translateY(-3px) rotate(.8deg)}
@@ -366,6 +403,7 @@ body.still .cell:hover,body.still .lrow:hover span:first-child{transform:none}
 
 <section class="review" aria-label="Review">
 <div class="subs" id="subs" role="group" aria-label="Subject"></div>
+<div class="studybar" id="studyBar"></div>
 <div id="revList"></div>
 </section>
 
@@ -409,6 +447,7 @@ body.still .cell:hover,body.still .lrow:hover span:first-child{transform:none}
 <div class="dbox">
 <div class="dhead"><div><h2 id="lecT"></h2><p id="lecSub"></p></div><div class="dbtns"><button type="button" class="ghost" id="lecMode">Edit</button><button type="button" class="ghost" id="lecX" aria-label="Close">✕</button></div></div>
 <div id="lecEmpty" hidden><p>No questions or links for this lecture yet.</p><button type="button" class="primary" id="lecAdd">Add questions and links</button></div>
+<button type="button" class="primary" id="lecStudy" hidden></button>
 <h3 id="qH">Questions</h3>
 <ul id="qList"></ul>
 <form id="qForm" novalidate>
@@ -424,6 +463,21 @@ body.still .cell:hover,body.still .lrow:hover span:first-child{transform:none}
 <div><button class="ghost">Add</button><small id="lErr" role="alert"></small></div>
 </form>
 </div>
+</dialog>
+
+<dialog id="study" aria-labelledby="stT">
+<div class="sthead"><div><h2 id="stT"></h2><p id="stN" role="status"></p></div><button type="button" class="ghost" id="stX" aria-label="Close">✕</button></div>
+<div class="pbar" aria-hidden="true"><i id="stBar"></i></div>
+<div class="stage" id="stage">
+<div class="fcard" id="card" tabindex="0" role="button" aria-describedby="stHint">
+<div class="cbody" id="cBody" aria-live="polite"><p class="cfrom" id="cFrom"></p><div class="cmain"><p class="cq" id="cQ"></p><p class="ca" id="cA"></p></div></div>
+<span class="stamp got" aria-hidden="true">Got it</span><span class="stamp again" aria-hidden="true">Again</span>
+</div>
+</div>
+<div id="stEnd" hidden><p id="stScore"></p><p id="stSub"></p><div><button type="button" class="primary" id="stRedo">Study again</button><button type="button" class="ghost" id="stDone">Done</button></div></div>
+<p id="stHint"></p>
+<div class="stacts" id="stActs"><button type="button" class="ghost" id="stAgain">Again <kbd>A</kbd></button><button type="button" class="primary" id="stFlip"><span id="stFlipTxt">Show answer</span> <kbd>Space</kbd></button><button type="button" class="ghost" id="stGot">Got it <kbd>D</kbd></button></div>
+<button type="button" class="act" id="stUndo">Undo last card <kbd>W</kbd></button>
 </dialog>
 
 <script src="local.js"></script>
@@ -499,6 +553,9 @@ const FX={
   out:[IN,{opacity:0,transform:"translateX(18px) scale(.9)"}],
   fold:[IN,{opacity:0,transform:"translateY(-6px) scaleY(.6)"}],
   away:[IN,{opacity:0,transform:"translateY(10px) scale(.94)"}],
+  flip:[{transform:"perspective(900px) rotateY(-80deg)"},{transform:"perspective(900px) rotateY(0deg)"}],
+  fromR:[{opacity:0,transform:"translateX(110%) rotate(14deg)"},IN],
+  fromL:[{opacity:0,transform:"translateX(-110%) rotate(-14deg)"},IN],
 };
 function one(el,name,delay=0,o={}){
   if(calm()||!el)return;
@@ -520,13 +577,13 @@ function swap(sel,keyOf,change){
   change();if(calm())return;
   document.querySelectorAll(sel).forEach(el=>{const d=was.get(keyOf(el))-el.getBoundingClientRect().top;
     if(d)el.animate([{transform:`translateY(${d}px)`},REST],{duration:620,easing:SPRING})})}
-function confetti(x,y,colours,n=16,power=1){
+function confetti(x,y,colours,n=16,power=1,host=document.body){
   if(calm())return;
   for(let k=0;k<n;k++){const p=document.createElement("i"),a=Math.random()*Math.PI*2,v=(50+Math.random()*90)*power;
     const dx=Math.cos(a)*v,dy=Math.sin(a)*v-45*power,w=5+Math.random()*5,turn=(Math.random()-.5)*720;
     p.className="bit";
     p.style.cssText=`left:${x}px;top:${y}px;width:${w}px;height:${Math.random()<.5?w:w*.45}px;background:${colours[k%colours.length]};border-radius:${Math.random()<.3?"50%":"1px"}`;
-    document.body.appendChild(p);const gone=()=>p.remove();
+    host.appendChild(p);const gone=()=>p.remove();
     p.animate([{transform:"translate(-50%,-50%) scale(.3)",opacity:1,easing:"cubic-bezier(.15,.8,.3,1)"},
       {transform:`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) rotate(${turn}deg)`,opacity:1,offset:.42,easing:"ease-in"},
       {transform:`translate(calc(-50% + ${dx*1.2}px),calc(-50% + ${dy+110+Math.random()*70}px)) rotate(${turn*2}deg) scale(.7)`,opacity:0}],
@@ -542,7 +599,7 @@ function cheer(cb,x,on,wholeDay){
 function viewIn(v,delay=0){
   if(v==="cal"){fx(seen($("calGrid").querySelectorAll(".cell:not(.blank)")),"pop",{gap:14,max:40,delay});fx(seen($("calDay").children),"rise",{gap:55,delay:delay+160})}
   else if(v==="list")seen($("rows").children).forEach((el,k)=>one(el,el.classList.contains("sechead")?"slide":"fall",delay+Math.min(k,30)*22));
-  else{fx($("subs").children,"pop",{gap:45,delay});fx(seen($("revList").children),"rise",{gap:26,max:24,delay:delay+120})}}
+  else{fx($("subs").children,"pop",{gap:45,delay});fx($("studyBar").children,"pop",{gap:45,delay:delay+80});fx(seen($("revList").children),"rise",{gap:26,max:24,delay:delay+120})}}
 $("start").value=st.start;$("hours").value=st.hours;$("hours2").value=HW();
 const fillStart=()=>{$("start").value=st.start;document.querySelectorAll("#days input").forEach(c=>c.checked=st.days.includes(+c.value))};
 $("days").innerHTML=[1,2,3,4,5,6,0].map(d=>`<label for="d${d}"><input type="checkbox" id="d${d}" value="${d}" ${st.days.includes(d)?"checked":""}>${DOW[d].slice(0,2)}</label>`).join("");
@@ -846,6 +903,10 @@ function renderReview(){
   const row=x=>{const q=cardsOf(x.i).length,l=linksOf(x.i).length;
     return`<button type="button" class="lrow" data-lec="${x.i}" style="--c:${COL(x.s)}"><span>${x.i}. ${x.t}</span><span class="ct">${[q?count(q,"question"):"",l?count(l,"link"):""].filter(Boolean).join(" · ")||"no questions yet"}</span></button>`};
   const xs=L.filter(x=>x.s===cur),a=xs.filter(started).reverse(),b=xs.filter(x=>!started(x));
+  const here=cardsIn(L.filter(x=>x.s===cur)).length,all=cardsIn(L).length;
+  $("studyBar").innerHTML=!all?"<p>Write a question in any lecture to study it as flashcards.</p>"
+    :(here?`<button type="button" class="primary" data-study="sub">Study ${cur} (${here})</button>`:"")
+    +(all>here?`<button type="button" class="ghost" data-study="all">Study all subjects (${all})</button>`:"");
   $("revList").innerHTML=a.map(row).join("")+(b.length?"<h3>Not started yet</h3>"+b.map(row).join(""):"");
 }
 let lecI=null,lecFrom=null,lecMode="view",editId=null,downOut=false;
@@ -856,6 +917,7 @@ function renderLec(){
   $("lec").classList.toggle("editing",ed);
   $("lecT").textContent=`${x.i}. ${x.t}`;$("lecSub").textContent=ed?"Editing questions and links":x.s;
   $("lecMode").textContent=ed?"Done":"Edit";$("lecMode").className=ed?"primary":"ghost";$("lecMode").hidden=none;$("lecX").hidden=ed;
+  $("lecStudy").hidden=ed||!cs.length;$("lecStudy").textContent=cs.length===1?"Study this card":`Study these ${cs.length} cards`;
   $("lecEmpty").hidden=!none;$("qH").hidden=none;$("lH").hidden=!ed&&!ls.length;
   $("qList").innerHTML=cs.map(c=>{const open=shown.has(c.id),id=esc(c.id),ans=`<div class="ans">${c.a?esc(c.a):"No answer written."}</div>`;
     return ed?`<li><div class="qrow"><span>${esc(c.q)}</span><span class="qacts"><button type="button" class="act" data-act="edit" data-id="${id}">Edit</button><button type="button" class="act" data-act="del" data-id="${id}">Delete</button></span></div>${ans}</li>`
@@ -915,6 +977,111 @@ $("lForm").addEventListener("submit",e=>{e.preventDefault();const i=lecI;let v=$
   $("lU").value=$("lN").value=$("lErr").textContent="";
   withUndo("Link added",()=>{st.links=st.links||{};(st.links[i]=st.links[i]||[]).push({id:uid(),name,url:u.href})});
   $("lU").focus();one($("lList").lastElementChild,"pop")});
+
+/* ---- study: your questions as flashcards. A round lives only while the pop-up is open ---- */
+const cardsIn=xs=>xs.flatMap(x=>cardsOf(x.i).map(c=>({id:c.id,q:c.q,a:c.a,x})));
+const shuffle=a=>{for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a};
+let deck=null,drag=null;
+function startStudy(title,cards){
+  if(!cards.length)return;
+  deck={all:cards,queue:shuffle([...cards]),missed:new Set(),past:[],seen:false,back:false};
+  $("stT").textContent=title;renderStudy();
+  if(!$("study").open){$("study").showModal();one($("study"),phone.matches?"sheet":"dialog",0,{dur:560})}
+  else one($("card"),"pop");
+  $("card").focus()}
+function renderStudy(){
+  const total=deck.all.length,left=deck.queue.length,c=deck.queue[0],card=$("card");
+  $("stN").textContent=`${total-left} of ${total} done`;
+  $("stBar").style.width=(total-left)/total*100+"%";
+  $("stage").hidden=$("stHint").hidden=$("stActs").hidden=!c;$("stEnd").hidden=!!c;
+  $("stUndo").style.visibility=deck.past.length?"":"hidden";
+  if(!c){const n=deck.missed.size;$("stScore").textContent=`${total-n} of ${total} first try`;
+    $("stSub").textContent=n?`${count(n,"card")} needed another go.`:"Every card on the first go.";return}
+  $("stage").classList.toggle("more",left>1);
+  card.style.cssText="";card.style.setProperty("--c",COL(c.x.s));card.classList.toggle("back",deck.back);
+  card.querySelectorAll(".stamp").forEach(el=>el.style.opacity="");
+  $("cFrom").textContent=`${c.x.i}. ${c.x.t}`;$("cQ").textContent=c.q;$("cA").textContent=c.a||"No answer written.";$("cA").hidden=!deck.back;
+  $("stFlipTxt").textContent=deck.back?"Show question":"Show answer";
+  $("stGot").disabled=$("stAgain").disabled=!deck.seen;
+  $("stHint").textContent=deck.seen?"Swipe right if you got it, left to see it again.":"Tap the card to flip it."}
+function flip(){
+  if(!deck.queue.length)return;
+  deck.back=!deck.back;deck.seen=true;renderStudy();$("cBody").scrollTop=0;one($("card"),"flip",0,{dur:520})}
+/* the rated card flies off as a copy, so the next one is ready at once */
+function flyOff(dir){
+  if(calm())return;
+  const card=$("card"),g=card.cloneNode(true);
+  g.removeAttribute("id");g.removeAttribute("tabindex");g.setAttribute("aria-hidden","true");g.querySelectorAll("[id]").forEach(el=>el.removeAttribute("id"));
+  g.classList.add("flyer");g.querySelector(dir>0?".stamp.got":".stamp.again").style.opacity=1;
+  $("stage").appendChild(g);const gone=()=>g.remove();
+  g.animate([{transform:card.style.transform||"none",opacity:1},{transform:`translateX(${dir*130}%) rotate(${dir*18}deg)`,opacity:0}],
+    {duration:320,easing:"ease-in",fill:"forwards"}).finished.then(gone,gone);
+  setTimeout(gone,600)}
+/* "Again" puts the card at the back; the round ends when every card has been got */
+function rate(good){
+  const c=deck.queue[0];if(!c)return;
+  if(!deck.seen){settle();one($("card"),"shake",0,{dur:380,ease:"ease-out"});return}
+  deck.past.push({queue:[...deck.queue],missed:new Set(deck.missed),good});
+  flyOff(good?1:-1);
+  deck.queue.shift();if(!good){deck.missed.add(c.id);deck.queue.push(c)}
+  deck.seen=deck.back=false;renderStudy();
+  if(deck.queue.length){one($("card"),"pop");if(good)one($("stN"),"bump");$("card").focus();return}
+  $("stDone").focus();one($("stEnd"),"pop");
+  const r=$("stScore").getBoundingClientRect();
+  confetti(r.left+r.width/2,r.top+r.height/2,[1,2,3,4,5,6].map(n=>`var(--s${n})`),44,1.6,$("study"))}
+function undoCard(){
+  const p=deck.past.pop();if(!p)return;
+  deck.queue=p.queue;deck.missed=p.missed;deck.seen=deck.back=true;renderStudy();
+  $("card").focus();one($("card"),p.good?"fromR":"fromL")}
+/* a card let go too early springs back to the middle */
+function settle(){
+  const card=$("card"),from=card.style.transform;
+  card.style.transform=card.style.opacity="";card.querySelectorAll(".stamp").forEach(el=>el.style.opacity="");
+  if(from&&!calm())card.animate([{transform:from},REST],{duration:620,easing:SPRING})}
+const closeStudy=()=>leave($("study"),"away",()=>$("study").close());
+/* swipe: right is got it, left is again, down from the top closes. Up and down otherwise scrolls a long answer */
+const reach=()=>$("card").offsetWidth*.3;
+$("card").addEventListener("pointerdown",e=>{if(e.button!==0||!e.isPrimary)return;
+  drag={x:e.clientX,y:e.clientY,dx:0,dy:0,v:0,lx:e.clientX,lt:performance.now(),top:$("cBody").scrollTop,mode:null,past:false};
+  try{$("card").setPointerCapture(e.pointerId)}catch(x){}});
+$("card").addEventListener("pointermove",e=>{if(!drag||!e.isPrimary)return;
+  const card=$("card"),dx=drag.dx=e.clientX-drag.x,dy=drag.dy=e.clientY-drag.y,now=performance.now();
+  drag.v=(e.clientX-drag.lx)/Math.max(8,now-drag.lt);drag.lx=e.clientX;drag.lt=now;
+  if(!drag.mode){if(Math.hypot(dx,dy)<8)return;
+    drag.mode=Math.abs(dx)>Math.abs(dy)?"x":dy>0&&drag.top<=0?"close":"scroll";card.classList.add("drag")}
+  if(drag.mode==="x"){const m=deck.seen?dx:dx*.15,past=deck.seen&&Math.abs(dx)>reach(),by=deck.seen?Math.min(1,Math.abs(dx)/reach()):0;
+    card.style.transform=`translateX(${m}px) rotate(${m/22}deg)`;
+    card.querySelector(".stamp.got").style.opacity=dx>0?by:0;card.querySelector(".stamp.again").style.opacity=dx<0?by:0;
+    if(past&&!drag.past)try{navigator.vibrate?.(12)}catch(x){}
+    drag.past=past}
+  else if(drag.mode==="close"){const d=Math.max(0,dy);card.style.transform=`translateY(${d}px) scale(${1-Math.min(d,200)/1400})`;card.style.opacity=1-Math.min(d,300)/500}
+  else $("cBody").scrollTop=drag.top-dy});
+$("card").addEventListener("pointerup",e=>{if(!drag||!e.isPrimary)return;
+  const d=drag;drag=null;$("card").classList.remove("drag");
+  if(!d.mode){flip();return}
+  if(d.mode==="x"){const flick=Math.abs(d.v)>.5&&Math.abs(d.dx)>60&&Math.sign(d.v)===Math.sign(d.dx)&&performance.now()-d.lt<90;
+    if(Math.abs(d.dx)>reach()||flick)rate(d.dx>0);else settle()}
+  else if(d.mode==="close"){if(d.dy>110)closeStudy();else settle()}});
+$("card").addEventListener("pointercancel",()=>{drag=null;$("card").classList.remove("drag");settle()});
+/* a screen reader's "activate" arrives as a click with no pointer behind it */
+$("card").addEventListener("click",e=>{if(e.detail===0)flip()});
+/* e.code names the physical key, so A, D and W also work on a Thai layout */
+$("study").addEventListener("keydown",e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;
+  if((e.code==="Space"||e.key==="Enter")&&!e.target.closest("button")){e.preventDefault();if(!e.repeat)flip();return}
+  const act={KeyD:()=>rate(true),ArrowRight:()=>rate(true),KeyA:()=>rate(false),ArrowLeft:()=>rate(false),KeyW:undoCard}[e.code];
+  if(act){e.preventDefault();if(!e.repeat)act()}});
+$("stFlip").addEventListener("click",()=>{flip();$("card").focus()});
+$("stGot").addEventListener("click",()=>rate(true));
+$("stAgain").addEventListener("click",()=>rate(false));
+$("stUndo").addEventListener("click",undoCard);
+$("stX").addEventListener("click",closeStudy);
+$("stDone").addEventListener("click",closeStudy);
+$("stRedo").addEventListener("click",()=>startStudy($("stT").textContent,deck.all));
+$("study").addEventListener("close",()=>{drag=null;$("study").querySelectorAll(".flyer,.bit").forEach(el=>el.remove())});
+$("studyBar").addEventListener("click",e=>{const b=e.target.closest("[data-study]");if(!b)return;
+  const s=subNow(),all=b.dataset.study==="all";
+  startStudy(all?"All subjects":s,cardsIn(all?L:L.filter(x=>x.s===s)))});
+$("lecStudy").addEventListener("click",()=>{const x=L[lecI-1];startStudy(`${x.i}. ${x.t}`,cardsIn([x]))});
 
 let VIEW="cal";try{VIEW=localStorage.getItem("bioView")||"cal"}catch(e){}
 function setView(v){VIEW=v;try{localStorage.setItem("bioView",v)}catch(e){}
