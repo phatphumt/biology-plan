@@ -238,14 +238,14 @@ body:has(dialog[open]){overflow:hidden}
 .fcard{position:absolute;inset:0;display:flex;flex-direction:column;border:1px solid var(--line);border-top:4px solid var(--c);border-radius:12px;background:var(--surface);cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}
 .fcard.drag{cursor:grabbing}
 .flyer{pointer-events:none}
-.cbody{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;padding:14px 18px 18px;text-align:center;overflow-wrap:anywhere}
+.cbody{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;padding:14px 18px 18px;text-align:left;overflow-wrap:anywhere}
 .cbody p{margin:0}
 .cfrom{font-size:13px;color:var(--muted)}
-.cmain{margin:auto 0;padding-top:12px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.cmain{padding-top:18px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
 .cq{font-size:20px;font-weight:600;line-height:1.45;white-space:pre-wrap}
 .back .cq{font-size:15px;font-weight:400;color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:12px}
 .ca{font-size:18px;white-space:pre-wrap}
-.stamp{position:absolute;top:38px;padding:2px 12px;border:3px solid;border-radius:8px;background:var(--surface);font-size:20px;font-weight:600;opacity:0;pointer-events:none}
+.stamp{position:absolute;bottom:18px;padding:2px 12px;border:3px solid;border-radius:8px;background:var(--surface);font-size:20px;font-weight:600;opacity:0;pointer-events:none}
 .stamp.got{left:14px;color:var(--s3);transform:rotate(-10deg)}
 .stamp.again{right:14px;color:var(--s4);transform:rotate(10deg)}
 #stHint{margin:0;text-align:center;font-size:13px;color:var(--muted)}
