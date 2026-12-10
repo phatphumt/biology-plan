@@ -16,8 +16,17 @@ const Sync = (() => {
     const body = await r.json().catch(() => ({}));
     const e = new Error(body.message || "HTTP " + r.status);
     e.badCode = body.code === "28000";
+    e.missing = body.code === "PGRST202" || r.status === 404; // sync-setup.sql has not been run yet
     throw e;
   }
+
+  const GONE = "This link no longer works. Link this device again from ⋯ › Sync and devices.";
+  // only forget the link if it is still the one that failed (another action may have replaced it)
+  function lost(e, used) {
+    if (e.badCode && get(CODE) === used) { set(CODE, null); set(PENDING, null); rev = null; refreshed = false; app.status(GONE, true) }
+    throw e;
+  }
+  const site = () => cfg().site || location.origin + location.pathname;
 
   const time = () => new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   const send = (code, state, edited) =>
@@ -59,12 +68,12 @@ const Sync = (() => {
       do { again = false; await step(code) } while (again);
       app.status(get(PENDING) ? "Saved on this device" : rev ? "Synced " + time() : "Connected. Nothing to upload from this device yet.");
     } catch (e) {
-      if (e.badCode) { set(CODE, null); app.status("This sync link no longer works. Open your newest private link.") }
+      if (e.badCode) { if (get(CODE) === code) { set(CODE, null); set(PENDING, null); rev = null; refreshed = false; app.status(GONE, true) } }
       else app.status("Can't sync right now. Saved on this device.");
     } finally { busy = false }
   }
 
-  const idle = () => app.status(get(CODE) || !cfg().url ? "Saved on this device" : (matchMedia("(pointer:coarse)").matches ? "Not synced yet. Open your private link on this device." : "Not synced yet. Copy your private link, then press Ctrl+V here."));
+  const idle = () => app.status(get(CODE) || !cfg().url ? "Saved on this device" : "Not synced. Link this device from ⋯ › Sync and devices.");
 
   // The private link carries the key after "#", which is never sent to the web server.
   function join(key) {
@@ -106,5 +115,22 @@ const Sync = (() => {
       timer = setTimeout(run, 700);
     },
     refresh() { idle(); return run() },
+    linked: () => !!get(CODE),
+    link: () => get(CODE) ? site() + "#key=" + get(CODE) : null,
+    // the Sync and devices pop-up
+    async pairStart() { const c = get(CODE); try { return await call("pair_start", { code: c }) } catch (e) { lost(e, c) } },
+    pairCancel() { const c = get(CODE); if (c) call("pair_cancel", { code: c }).catch(() => {}) },
+    async pairClaim(pin) {
+      const res = await call("pair_claim", { pin });
+      if (res.ok) { join(res.code); app.status("Connecting…"); await run() }
+      return res;
+    },
+    async rekey() {
+      const c = get(CODE);
+      try { const res = await call("plan_rekey", { code: c }); if (get(CODE) === c) set(CODE, res.code); return res }
+      catch (e) { lost(e, c) }
+    },
+    useKey(key) { join(key); app.status("Connecting…"); return run() },
+    unlink() { set(CODE, null); set(PENDING, null); rev = null; refreshed = false; idle() },
   };
 })();

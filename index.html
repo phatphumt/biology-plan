@@ -225,9 +225,9 @@ body.locked .review{order:4}body:not(.locked) .review{order:6}
 .lrow .ct{font-size:13px;color:var(--muted)}
 button.ic{border:0;background:none;padding:0;cursor:pointer}
 body:has(dialog[open]){overflow:hidden}
-#lec,.cbody,.ledger{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
-#lec{width:min(560px,calc(100% - 32px));max-width:100%;max-height:min(86vh,760px);padding:0;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink)}
-#lec::backdrop{background:rgba(0,0,0,.5)}
+#lec,#syncD,.cbody,.ledger{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+#lec,#syncD{width:min(560px,calc(100% - 32px));max-width:100%;max-height:min(86vh,760px);padding:0;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink)}
+#lec::backdrop,#syncD::backdrop{background:rgba(0,0,0,.5)}
 .dbox{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:0 16px 72px}
 .dhead{position:sticky;top:0;z-index:1;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:14px 0 10px;border-bottom:1px solid var(--line);background:var(--surface)}
 .dhead p{margin:0;font-size:13px;color:var(--muted)}
@@ -252,7 +252,26 @@ body:has(dialog[open]){overflow:hidden}
 .dbox textarea{resize:vertical}
 .dbox form div{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .dbox form small{color:var(--late);font-size:13px}
-@media (max-width:599px){#lec{width:100%;height:100%;max-height:100%;margin:0;border:0;border-radius:0}}
+@media (max-width:599px){#lec,#syncD{width:100%;height:100%;max-height:100%;margin:0;border:0;border-radius:0}}
+
+/* sync and devices */
+#syncD .dbox{padding-bottom:20px}
+.sygrid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.syhint{margin:0;font-size:14px;color:var(--muted)}
+.sybtns{display:flex;flex-wrap:wrap;gap:8px}
+.sypair{display:flex;flex-wrap:wrap;align-items:center;gap:16px 24px;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.sypair>div:first-child{display:grid;gap:6px;flex:1 1 180px}
+.pin{margin:0;font-size:40px;font-weight:600;line-height:1.1;letter-spacing:.25em;font-variant-numeric:tabular-nums}
+.pin.small{font-size:15px;font-weight:400;letter-spacing:0;color:var(--muted)}
+.qr{flex:none;width:176px;height:176px;padding:6px;border-radius:10px;background:#fff}
+.qr svg{display:block;width:100%;height:100%}
+.qr:empty{display:none}
+.syerr{font-size:14px;color:var(--muted)}
+.syerr:empty{display:none}
+.syfoot{display:flex;flex-wrap:wrap;gap:4px 16px;border-top:1px solid var(--line);padding-top:10px;margin-top:6px}
+#syncD form input{flex:1 1 200px;width:auto;min-width:0}
+#syncD form input.pinin{flex:none;width:7.5ch;font-size:24px;font-weight:600;letter-spacing:.25em;text-align:center;font-variant-numeric:tabular-nums}
+#syncD form label{font-size:14px;font-weight:600}
 
 /* study: one flashcard at a time, in its own pop-up */
 .studybar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
@@ -386,7 +405,7 @@ tr.isdone .ttx,.sess.isdone .ttx{background-size:100% 1px}
 .bit{position:fixed;z-index:30;pointer-events:none}
 @keyframes wig{30%{transform:rotate(-14deg) scale(1.18)}60%{transform:rotate(10deg) scale(1.1)}}
 @keyframes fade{from{opacity:0}}
-#lec[open]::backdrop,#study[open]::backdrop{animation:fade .25s ease-out}
+#lec[open]::backdrop,#study[open]::backdrop,#syncD[open]::backdrop{animation:fade .25s ease-out}
 @media (hover:hover){
 .cell:not(.blank):hover{transform:translateY(-3px) rotate(-.8deg);z-index:1}
 .cell:not(.blank):nth-child(even):hover{transform:translateY(-3px) rotate(.8deg)}
@@ -407,7 +426,7 @@ body.still .cell:hover,body.still .lrow:hover span:first-child{transform:none}
 <div class="hright">
 <button type="button" class="link" id="examBtn">Set TBO 24 exam day</button>
 <form id="examEdit" hidden><label for="examDate">Exam day</label><input id="examDate" type="date"><button class="ghost">Save</button></form>
-<details id="more"><summary aria-label="More actions" title="More actions">⋯</summary><div class="menu"><span class="exp" id="exp" hidden><button class="ghost" id="expJson" type="button">Export plan as JSON</button><button class="ghost" id="expPdf" type="button">Export PDF calendar</button><span class="sepl"></span></span><button class="ghost" id="motion" type="button">Turn off animations</button><button class="ghost" id="reset" type="button">Clear completion marks</button></div></details>
+<details id="more"><summary aria-label="More actions" title="More actions">⋯</summary><div class="menu"><button class="ghost" id="syncBtn" type="button">Sync and devices</button><span class="sepl"></span><span class="exp" id="exp" hidden><button class="ghost" id="expJson" type="button">Export plan as JSON</button><button class="ghost" id="expPdf" type="button">Export PDF calendar</button><span class="sepl"></span></span><button class="ghost" id="motion" type="button">Turn off animations</button><button class="ghost" id="reset" type="button">Clear completion marks</button></div></details>
 </div>
 </header>
 
@@ -497,6 +516,26 @@ body.still .cell:hover,body.still .lrow:hover span:first-child{transform:none}
 </div>
 </dialog>
 
+<dialog id="syncD" aria-labelledby="syT">
+<div class="dbox">
+<div class="dhead"><div><h2 id="syT">Sync and devices</h2><p id="syS"></p></div><div class="dbtns"><button type="button" class="ghost" id="syX" aria-label="Close">✕</button></div></div>
+<div class="sygrid" id="syOn">
+<h3>Add a device</h3>
+<p class="syhint">Show a code here, then on the new device open ⋯ › Sync and devices and type it in. A phone can also scan the QR code with its camera.</p>
+<div class="sybtns"><button type="button" class="primary" id="syCode">Show a code</button><button type="button" class="ghost" id="syCopy">Copy link</button></div>
+<div class="sypair" id="syPair" hidden><div><p class="pin" id="syPin"></p><p class="syhint" id="syLeft"></p></div><div class="qr" id="syQr"></div></div>
+<p class="syerr" id="syErr" role="status"></p>
+<div class="syfoot"><button type="button" class="act" id="syNew">Make a new link</button><button type="button" class="act" id="syStop">Stop syncing on this device</button></div>
+<p class="syhint">Make a new link if yours was shared by mistake. Your other devices then need a new code.</p>
+</div>
+<div class="sygrid" id="syJoin" hidden>
+<form id="syPinF" novalidate><label for="syPinI">Enter the 4-digit code from a synced device</label><div><input id="syPinI" class="pinin" inputmode="numeric" maxlength="4" autocomplete="one-time-code" placeholder="0000" aria-describedby="syPinE"><button class="primary">Link</button></div><small role="alert" id="syPinE"></small></form>
+<form id="syKeyF" novalidate><label for="syKeyI">Or paste your private link</label><div><input id="syKeyI" autocomplete="off" spellcheck="false" placeholder="https://…#key=…" aria-describedby="syKeyE"><button class="ghost">Link</button></div><small role="alert" id="syKeyE"></small></form>
+<p class="syhint">Linking replaces the plan on this device with your synced plan.</p>
+</div>
+</div>
+</dialog>
+
 <dialog id="study" aria-labelledby="stT">
 <div class="sthead"><div><h2 id="stT"></h2><p id="stN" role="status"></p></div><button type="button" class="ghost" id="stX" aria-label="Close">✕</button></div>
 <div class="pbar" aria-hidden="true"><i id="stBar"></i></div>
@@ -550,7 +589,7 @@ const DEF=JSON.stringify(st);
 try{const v=JSON.parse(localStorage.getItem(KEY)||"null");if(v)st=Object.assign(st,v)}catch(e){}
 const ORD=()=>{const o=(st.order||[]).filter(s=>SECS.includes(s));SECS.forEach(s=>{if(!o.includes(s))o.push(s)});return o};
 const LO=()=>ORD().flatMap(s=>L.filter(x=>x.s===s));
-function setSync(t,bad){const el=$("sync");el.textContent=t;el.classList.toggle("bad",!!bad)}
+function setSync(t,bad){const el=$("sync");el.textContent=t;el.classList.toggle("bad",!!bad);if($("syncD").open)renderSync()}
 let undoSnap=null,toastT=null;
 function hideToast(){clearTimeout(toastT);undoSnap=null;$("toast").hidden=true}
 function armToast(){clearTimeout(toastT);toastT=setTimeout(hideToast,10000)}
@@ -1117,6 +1156,90 @@ $("studyBar").addEventListener("click",e=>{const b=e.target.closest("[data-study
   const s=subNow(),all=b.dataset.study==="all";
   startStudy(all?"All subjects":s,cardsIn(all?L:L.filter(x=>x.s===s)))});
 $("lecStudy").addEventListener("click",()=>{const x=L[lecI-1];startStudy(`${x.i}. ${x.t}`,cardsIn([x]))});
+
+/* ---- sync and devices ---- */
+const QR_SRC="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js",QR_SRI="sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1";
+let qrLoad=null,pairT=null,pairOn=false;
+const loadQr=()=>qrLoad||(qrLoad=new Promise((ok,no)=>{if(window.qrcode)return ok();const sc=document.createElement("script");
+  sc.src=QR_SRC;sc.integrity=QR_SRI;sc.crossOrigin="anonymous";sc.onload=ok;sc.onerror=()=>{qrLoad=null;no()};document.head.appendChild(sc)}));
+/* drawn here, so the link never leaves this device */
+async function drawQr(text){
+  try{await loadQr();const q=qrcode(0,"M");q.addData(text);q.make();const n=q.getModuleCount();let d="";
+    for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+=`M${c} ${r}h1v1h-1z`;
+    $("syQr").innerHTML=`<svg viewBox="-3 -3 ${n+6} ${n+6}" role="img" aria-label="QR code of your private link" shape-rendering="crispEdges"><path d="${d}" fill="#000"/></svg>`}
+  catch(e){$("syQr").innerHTML=""}}
+const syMsg=t=>{$("syErr").textContent=t};
+function hidePair(msg){clearInterval(pairT);pairT=null;
+  if(pairOn)Sync.pairCancel();pairOn=false;
+  $("syPair").hidden=true;$("syQr").innerHTML="";$("syCode").textContent="Show a code";if(msg!=null)syMsg(msg)}
+function renderSync(){
+  const on=Sync.linked(),sync=$("sync");
+  if(!on&&!$("syPair").hidden)hidePair(null);
+  $("syOn").hidden=!on;$("syJoin").hidden=on;
+  $("syS").textContent=sync.textContent;$("syS").style.color=sync.classList.contains("bad")?"var(--late)":""}
+const NET="Can't reach the database. Check the internet and try again.",SETUP="sync-setup.sql run in Supabase once.";
+async function showCode(){
+  const b=$("syCode");b.disabled=true;syMsg("");
+  let r=null,missing=false;
+  try{r=await Sync.pairStart()}
+  catch(e){b.disabled=false;if(e.badCode){renderSync();return}if(!e.missing){syMsg(NET);return}missing=true}
+  b.disabled=false;if(!Sync.linked())return;
+  clearInterval(pairT);pairOn=!!r;
+  $("syPair").hidden=false;b.textContent="Show a new code";
+  const pin=$("syPin");pin.classList.toggle("small",missing);
+  if(missing){pin.textContent="Short codes need "+SETUP;$("syLeft").textContent="Scan the QR code for now."}
+  else{pin.textContent=r.pin;pin.setAttribute("aria-label","Code "+r.pin.split("").join(" "));
+    const end=Date.now()+(+r.seconds||600)*1000,tick=()=>{const left=Math.ceil((end-Date.now())/1000);
+      if(left<=0){pairOn=false;hidePair("The code ran out. Show a new one when you need it.");return}
+      $("syLeft").textContent=`Works for ${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}. Keep this open until the other device is linked.`};
+    tick();pairT=setInterval(tick,1000)}
+  one($("syPair"),"pop");one(pin,"bump",120);
+  drawQr(Sync.link())}
+/* two presses for anything that changes other devices */
+function arm(b,text,orig){if(b.dataset.arm)return true;b.dataset.arm=1;b.textContent=text;one(b,"shake",0,{dur:480,ease:"ease-out"});
+  setTimeout(()=>{delete b.dataset.arm;b.textContent=orig},4000);return false}
+function openSync(){syMsg("");$("syPinE").textContent=$("syKeyE").textContent="";renderSync();
+  $("syncD").showModal();one($("syncD"),phone.matches?"sheet":"dialog",0,{dur:560});
+  (Sync.linked()?$("syCode"):$("syPinI")).focus()}
+const closeSync=()=>leave($("syncD"),"away",()=>$("syncD").close());
+$("syncBtn").addEventListener("click",openSync);
+$("syX").addEventListener("click",closeSync);
+let syDown=false;
+const syOut=e=>{const r=$("syncD").getBoundingClientRect();return e.target===$("syncD")&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)};
+$("syncD").addEventListener("pointerdown",e=>syDown=syOut(e));
+$("syncD").addEventListener("click",e=>{if(syDown&&syOut(e))closeSync()});
+$("syncD").addEventListener("close",()=>{hidePair("");$("more").querySelector("summary").focus({preventScroll:true})});
+$("syCode").addEventListener("click",showCode);
+$("syCopy").addEventListener("click",async()=>{const l=Sync.link();if(!l)return;
+  /* some app windows refuse the clipboard API, so fall back to a hidden text box */
+  const old=()=>{const t=document.createElement("textarea");t.value=l;t.setAttribute("readonly","");t.style.cssText="position:fixed;opacity:0";
+    $("syncD").appendChild(t);t.select();let ok=false;try{ok=document.execCommand("copy")}catch(x){}t.remove();$("syCopy").focus();return ok};
+  let ok=false;try{await navigator.clipboard.writeText(l);ok=true}catch(e){ok=old()}
+  syMsg(ok?"Link copied. Anyone with it can change your plan, so only paste it on your own devices.":"This app can't copy here. Use Show a code instead.")});
+$("syNew").addEventListener("click",async()=>{const b=$("syNew");if(!arm(b,"Press again to make a new link","Make a new link"))return;
+  delete b.dataset.arm;b.textContent="Make a new link";b.disabled=true;
+  try{await Sync.rekey();hidePair(null);pairOn=false;syMsg("New link made. Your other devices need a new code to link again.");Sync.refresh()}
+  catch(e){if(e.missing)syMsg("Making a new link needs "+SETUP);else if(!e.badCode)syMsg(NET);renderSync()}
+  finally{b.disabled=false}});
+$("syStop").addEventListener("click",()=>{const b=$("syStop");if(!arm(b,"Press again to stop syncing","Stop syncing on this device"))return;
+  delete b.dataset.arm;b.textContent="Stop syncing on this device";hidePair(null);Sync.unlink();renderSync();$("syPinI").focus()});
+$("syPinI").addEventListener("input",e=>{const i=e.target,v=i.value.replace(/\D/g,"").slice(0,4);if(v!==i.value)i.value=v;
+  $("syPinE").textContent="";if(v.length===4)$("syPinF").requestSubmit()});
+$("syPinF").addEventListener("submit",async e=>{e.preventDefault();const v=$("syPinI").value.replace(/\D/g,""),E=$("syPinE"),b=e.target.querySelector("button");
+  if(v.length!==4){E.textContent="Type all 4 digits.";$("syPinI").focus();return}
+  if(b.disabled)return;b.disabled=true;E.textContent="";
+  try{const r=await Sync.pairClaim(v);
+    if(r.ok){$("syPinI").value="";renderSync();if(Sync.linked()){syMsg("This device is linked.");$("syCode").focus();one($("syS"),"bump")}}
+    else{E.textContent=r.reason==="wrong"?`That code isn't right. ${r.left} ${r.left===1?"try":"tries"} left.`:r.reason==="used"?"Too many wrong tries. Show a new code on the synced device.":"No code is showing right now. Press Show a code on a synced device first.";
+      $("syPinI").select();one($("syPinI"),"shake",0,{dur:420,ease:"ease-out"})}}
+  catch(x){E.textContent=x.missing?"Short codes need "+SETUP+" Paste your private link instead.":NET}
+  finally{b.disabled=false}});
+$("syKeyF").addEventListener("submit",async e=>{e.preventDefault();const E=$("syKeyE"),v=$("syKeyI").value.trim();
+  const m=v.match(/#key=([A-Za-z0-9]+)$/)||v.match(/^([A-Za-z0-9]{16,})$/);
+  if(!m){E.textContent="That isn't a private link. It ends in #key= followed by letters and numbers.";$("syKeyI").focus();return}
+  E.textContent="";await Sync.useKey(m[1]);
+  if(Sync.linked()){$("syKeyI").value="";renderSync();syMsg("This device is linked.");$("syCode").focus()}
+  else E.textContent="That link no longer works. Use a code from a synced device."});
 
 let VIEW="cal";try{VIEW=localStorage.getItem("bioView")||"cal"}catch(e){}
 function setView(v){VIEW=v;try{localStorage.setItem("bioView",v)}catch(e){}
