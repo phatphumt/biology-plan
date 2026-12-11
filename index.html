@@ -225,9 +225,9 @@ body.locked .review{order:4}body:not(.locked) .review{order:6}
 .lrow .ct{font-size:13px;color:var(--muted)}
 button.ic{border:0;background:none;padding:0;cursor:pointer}
 body:has(dialog[open]){overflow:hidden}
-#lec,#syncD,.cbody,.ledger{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
-#lec,#syncD{width:min(560px,calc(100% - 32px));max-width:100%;max-height:min(86vh,760px);padding:0;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink)}
-#lec::backdrop,#syncD::backdrop{background:rgba(0,0,0,.5)}
+#lec,#syncD,#impD,.cbody,.ledger{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+#lec,#syncD,#impD{width:min(560px,calc(100% - 32px));max-width:100%;max-height:min(86vh,760px);padding:0;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink)}
+#lec::backdrop,#syncD::backdrop,#impD::backdrop{background:rgba(0,0,0,.5)}
 .dbox{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:0 16px 72px}
 .dhead{position:sticky;top:0;z-index:1;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:14px 0 10px;border-bottom:1px solid var(--line);background:var(--surface)}
 .dhead p{margin:0;font-size:13px;color:var(--muted)}
@@ -252,10 +252,18 @@ body:has(dialog[open]){overflow:hidden}
 .dbox textarea{resize:vertical}
 .dbox form div{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .dbox form small{color:var(--late);font-size:13px}
-@media (max-width:599px){#lec,#syncD{width:100%;height:100%;max-height:100%;margin:0;border:0;border-radius:0}}
+@media (max-width:599px){#lec,#syncD,#impD{width:100%;height:100%;max-height:100%;margin:0;border:0;border-radius:0}}
 
 /* sync and devices */
-#syncD .dbox{padding-bottom:20px}
+#syncD .dbox,#impD .dbox{padding-bottom:20px}
+#impD label{font-size:14px;font-weight:600}
+#impD select,#impD textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:15px/1.4 var(--body)}
+#impD textarea{resize:vertical;font-size:14px}
+#impD textarea.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+#impD .row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+#impD .chk{display:flex;align-items:center;gap:8px;font-weight:400;font-size:14px;padding:4px 0}
+#impD .msg{margin:0;font-size:13px;color:var(--muted)}#impD .msg.bad{color:var(--late)}
+#impD [hidden]{display:none}
 .sygrid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
 .syhint{margin:0;font-size:14px;color:var(--muted)}
 .sybtns{display:flex;flex-wrap:wrap;gap:8px}
@@ -405,7 +413,7 @@ tr.isdone .ttx,.sess.isdone .ttx{background-size:100% 1px}
 .bit{position:fixed;z-index:30;pointer-events:none}
 @keyframes wig{30%{transform:rotate(-14deg) scale(1.18)}60%{transform:rotate(10deg) scale(1.1)}}
 @keyframes fade{from{opacity:0}}
-#lec[open]::backdrop,#study[open]::backdrop,#syncD[open]::backdrop{animation:fade .25s ease-out}
+#lec[open]::backdrop,#study[open]::backdrop,#syncD[open]::backdrop,#impD[open]::backdrop{animation:fade .25s ease-out}
 @media (hover:hover){
 .cell:not(.blank):hover{transform:translateY(-3px) rotate(-.8deg);z-index:1}
 .cell:not(.blank):nth-child(even):hover{transform:translateY(-3px) rotate(.8deg)}
@@ -532,6 +540,31 @@ body.still .cell:hover,body.still .lrow:hover span:first-child{transform:none}
 <form id="syPinF" novalidate><label for="syPinI">Enter the 4-digit code from a synced device</label><div><input id="syPinI" class="pinin" inputmode="numeric" maxlength="4" autocomplete="one-time-code" placeholder="0000" aria-describedby="syPinE"><button class="primary">Link</button></div><small role="alert" id="syPinE"></small></form>
 <form id="syKeyF" novalidate><label for="syKeyI">Or paste your private link</label><div><input id="syKeyI" autocomplete="off" spellcheck="false" placeholder="https://…#key=…" aria-describedby="syKeyE"><button class="ghost">Link</button></div><small role="alert" id="syKeyE"></small></form>
 <p class="syhint">Linking replaces the plan on this device with your synced plan.</p>
+</div>
+</div>
+</dialog>
+
+<dialog id="impD" aria-labelledby="impT">
+<div class="dbox">
+<div class="dhead"><div><h2 id="impT">Import questions</h2><p id="impS"></p></div><div class="dbtns"><button type="button" class="ghost" id="impX" aria-label="Close">✕</button></div></div>
+<label for="impLec">Lecture</label>
+<select id="impLec"></select>
+<div id="impV1">
+<label for="impFile">JSON file</label>
+<input type="file" id="impFile" accept=".json,application/json">
+<label for="impTxt">Or paste the JSON</label>
+<textarea id="impTxt" class="mono" rows="8" spellcheck="false" placeholder='[{"q":"Question","a":"Answer"}]'></textarea>
+<div class="row"><button type="button" class="primary" id="impGo">Import</button><button type="button" class="ghost" id="impTpl">Prompt template for AI</button></div>
+<p class="msg bad" id="impErr" role="alert"></p>
+</div>
+<div id="impV2" hidden>
+<div class="row"><button type="button" class="ghost" id="impBack">Back</button></div>
+<p class="msg">Copy this into an AI chat, attach the notes you tick, then paste its JSON reply into Import.</p>
+<div id="tplSrc"></div>
+<label for="tplTxt">Prompt</label>
+<textarea id="tplTxt" rows="12" readonly></textarea>
+<div class="row"><button type="button" class="primary" id="tplCopy">Copy prompt</button></div>
+<p class="msg" id="tplMsg" role="status"></p>
 </div>
 </div>
 </dialog>
@@ -981,6 +1014,7 @@ function renderReview(){
   $("studyBar").innerHTML=!all?"<p>Write a question in any lecture to study it as flashcards.</p>"
     :(here?`<button type="button" class="primary" data-study="sub">Study ${cur} (${here})</button>`:"")
     +(all>here?`<button type="button" class="ghost" data-study="all">Study all subjects (${all})</button>`:"");
+  $("studyBar").insertAdjacentHTML("beforeend",'<button type="button" class="ghost" data-imp>Import JSON</button>');
   $("revList").innerHTML=a.map(row).join("")+(b.length?"<h3>Not started yet</h3>"+b.map(row).join(""):"");
 }
 let lecI=null,lecFrom=null,lecMode="view",editId=null,downOut=false;
@@ -1156,6 +1190,71 @@ $("studyBar").addEventListener("click",e=>{const b=e.target.closest("[data-study
   const s=subNow(),all=b.dataset.study==="all";
   startStudy(all?"All subjects":s,cardsIn(all?L:L.filter(x=>x.s===s)))});
 $("lecStudy").addEventListener("click",()=>{const x=L[lecI-1];startStudy(`${x.i}. ${x.t}`,cardsIn([x]))});
+
+/* ---- import: one JSON file per lecture, plus a prompt template for making that file with an AI ---- */
+const impLecI=()=>+$("impLec").value;
+/* strips a markdown fence an AI may wrap around its reply, then checks the shape */
+function parseCards(text){
+  let t=text.trim().replace(/^```[a-z]*\s*/i,"").replace(/\s*```$/,"").trim(),data;
+  if(!t)return{err:"Choose a file or paste the JSON first."};
+  try{data=JSON.parse(t)}catch(e){return{err:"That is not valid JSON."}}
+  if(!Array.isArray(data))return{err:'The JSON must be a list like [{"q":"...","a":"..."}].'}
+  return{data}}
+function planImport(i,data){
+  const have=new Set(cardsOf(i).map(c=>c.q.trim())),add=[];let bad=0,dup=0;
+  data.forEach(e=>{
+    if(!e||typeof e!=="object"||typeof e.q!=="string"||!e.q.trim()||(e.a!=null&&typeof e.a!=="string")){bad++;return}
+    const q=e.q.trim();if(have.has(q)){dup++;return}
+    have.add(q);add.push({id:uid(),q,a:(e.a||"").trim()})});
+  return{add,bad,dup}}
+function openImp(){
+  const cur=subNow(),pick=(L.filter(x=>x.s===cur&&started(x)).pop()||L.find(x=>x.s===cur)||L[0]).i;
+  $("impLec").innerHTML=ORD().map(s=>`<optgroup label="${esc(s)}">${L.filter(x=>x.s===s).map(x=>`<option value="${x.i}">${x.i}. ${esc(x.t)}</option>`).join("")}</optgroup>`).join("");
+  $("impLec").value=pick;$("impFile").value=$("impTxt").value=$("impErr").textContent="";
+  showImpView(1);
+  $("impD").showModal();one($("impD"),phone.matches?"sheet":"dialog",0,{dur:560});$("impFile").focus()}
+function showImpView(n){
+  $("impV1").hidden=n!==1;$("impV2").hidden=n!==2;
+  $("impT").textContent=n===1?"Import questions":"Prompt template";
+  $("impS").textContent=n===1?"One JSON file for one lecture":"For making the JSON with an AI";
+  if(n===2)renderTpl()}
+const closeImp=()=>leave($("impD"),"away",()=>$("impD").close());
+/* every note link starts ticked and resets when the lecture changes */
+function renderTpl(){
+  const i=impLecI(),notes=NOTES[i-1]||[];
+  $("tplSrc").innerHTML=notes.length?"<label>Notes to include</label>"+notes.map(([t,id],k)=>`<label class="chk"><input type="checkbox" data-n="${k}" checked> ${esc(t)}</label>`).join(""):"";
+  buildTpl()}
+function buildTpl(){
+  const i=impLecI(),x=L[i-1],notes=NOTES[i-1]||[],on=[...$("tplSrc").querySelectorAll("input:checked")].map(c=>notes[+c.dataset.n]);
+  const src=on.length?"Sources (Google Drive notes):\n"+on.map(([t,id])=>`- ${t}: https://drive.google.com/file/d/${id}/view`).join("\n")+"\nUse these notes if you can open them. If you cannot, say so and ask me to attach them.\n\n":"I have no notes to attach, so base the cards on the lecture title and subject.\n\n";
+  $("tplTxt").value=`Make flashcards for a biology olympiad course.\n\nSubject: ${x.s}\nLecture ${x.i}: ${x.t}\n\n${src}Write the flashcards in the same language as the source material. Each card tests one idea from the lecture and has a short answer I can check from memory. Aim for 10 to 15 cards.\n\nReply with only valid JSON, no code fence and no commentary: a list of objects, each with "q" (the question) and "a" (the answer). Example:\n[{"q":"What organelle makes ATP?","a":"The mitochondrion."}]`;
+  $("tplMsg").textContent=""}
+document.addEventListener("click",e=>{if(e.target.closest("[data-imp]"))openImp()});
+$("impX").addEventListener("click",closeImp);
+let impDown=false;
+const impOut=e=>{const r=$("impD").getBoundingClientRect();return e.target===$("impD")&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)};
+$("impD").addEventListener("pointerdown",e=>impDown=impOut(e));
+$("impD").addEventListener("click",e=>{if(impDown&&impOut(e))closeImp()});
+$("impLec").addEventListener("change",()=>{if(!$("impV2").hidden)renderTpl()});
+$("tplSrc").addEventListener("change",buildTpl);
+$("impTpl").addEventListener("click",()=>{showImpView(2);$("tplCopy").focus()});
+$("impBack").addEventListener("click",()=>{showImpView(1);$("impTxt").focus()});
+$("impFile").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();r.onload=()=>{$("impTxt").value=String(r.result);$("impErr").textContent=""};
+  r.onerror=()=>$("impErr").textContent="Could not read that file.";r.readAsText(f)});
+$("impGo").addEventListener("click",()=>{
+  const i=impLecI(),p=parseCards($("impTxt").value);
+  if(p.err){$("impErr").textContent=p.err;return}
+  const {add,bad,dup}=planImport(i,p.data);
+  if(!add.length){$("impErr").textContent=p.data.length?`Nothing new to add (${bad} invalid, ${dup} already there).`:"The list is empty.";return}
+  const skipped=bad+dup,msg=`Imported ${count(add.length,"question")}`+(skipped?`, ${skipped} skipped`:"");
+  leave($("impD"),"away",()=>{$("impD").close();
+    withUndo(msg,()=>{st.cards=st.cards||{};(st.cards[i]=st.cards[i]||[]).push(...add)})})});
+$("tplCopy").addEventListener("click",async()=>{
+  const t=$("tplTxt").value;let ok=false;
+  try{await navigator.clipboard.writeText(t);ok=true}catch(e){$("tplTxt").select();try{ok=document.execCommand("copy")}catch(x){}}
+  if(!ok)$("tplTxt").select();
+  $("tplMsg").textContent=ok?"Copied.":"This app can't copy here. The prompt is selected, so copy it by hand."});
 
 /* ---- sync and devices ---- */
 const QR_SRC="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js",QR_SRI="sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1";
