@@ -410,6 +410,7 @@ button.lrow:not(:disabled):active{transform:scale(.985)}
 /* done titles are struck with a drawn line, so ticking one can sweep it across */
 .rbar{display:none;flex-wrap:wrap;align-items:center;gap:8px}
 body.vlist:not(.locked) .rbar{display:flex}
+body.locked .rbar{order:4}body:not(.locked) .rbar{order:6}/* sits directly above the lecture table, which has the same order */
 .rbar .hint{font-size:13px;color:var(--muted)}
 #reordReset,#reordHint{display:none}body.reord #reordReset,body.reord #reordHint{display:inline-flex}
 .grip{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;margin:-4px 6px -4px -6px;border-radius:6px;color:var(--muted);font-size:18px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
