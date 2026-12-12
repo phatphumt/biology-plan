@@ -24,8 +24,9 @@
 [hidden]{display:none!important}
 body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--body)}
 .wrap{max-width:1080px;margin:0 auto;padding:16px 16px 96px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media (max-width:599px){.wrap{gap:12px;padding-top:12px}}
 h1,h2,h3{margin:0;text-wrap:balance}
-h2{font-size:17px;font-weight:600}
+h2{font-size:18px;font-weight:600;letter-spacing:-.005em}
 .num{font-variant-numeric:tabular-nums}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 button,input,select{font-family:var(--body)}
@@ -41,17 +42,19 @@ button:disabled{opacity:.4;cursor:default}
 .ic{position:relative;display:inline-grid;place-items:center;width:44px;height:44px;border-radius:8px;color:var(--muted);vertical-align:middle}
 .ic:hover{color:var(--ink);background:var(--bg)}
 
-/* page order: sealed leads with the calendar; revising leads with the settings */
+/* page order: progress, the folded plan settings, the views, then the current view */
 .wrap>header{order:0}
 .behind{order:1}
-body.locked .ltool{order:2}body.locked .exnote{order:3}body.locked .cal,body.locked .ledger{order:4}body.locked .progress{order:5}body.locked .controls{order:7}
-body:not(.locked) .controls{order:1}body:not(.locked) .progress{order:2}body:not(.locked) .sections{order:3}body:not(.locked) .ltool{order:4}body:not(.locked) .exnote{order:5}body:not(.locked) .cal,body:not(.locked) .ledger{order:6}
+.progress{order:2}.plan{order:3}.ltool{order:4}.exnote{order:5}
+.tcard,.cal,.rbar,.ledger,.review{order:6}
 .sync{order:8}
 
 /* header */
 header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;border-bottom:1px solid var(--line);padding-bottom:10px}
-header h1{font-size:20px;font-weight:600;line-height:1.3}
-header button.link{font-variant-numeric:tabular-nums;padding:0;min-height:32px}
+header h1{font-size:22px;font-weight:650;line-height:1.25;letter-spacing:-.01em}
+.chipbtn{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px 0 10px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);font:13px/1.2 var(--body);font-variant-numeric:tabular-nums;cursor:pointer}
+.chipbtn:hover{border-color:var(--ink)}
+.chipbtn svg{color:var(--muted);flex:none}
 .hright{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px 12px}
 #examEdit{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
 #examEdit input{height:40px;font-size:15px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:0 8px}
@@ -77,9 +80,9 @@ header button.link{font-variant-numeric:tabular-nums;padding:0;min-height:32px}
 /* phones: the title row is a small grid, and the views move to a bar within thumb reach */
 @media (max-width:599px){
 header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px}
-header h1{font-size:18px}
+header h1{font-size:19px}
 .hright{display:contents}
-#examBtn,#examEdit{grid-column:1/-1;grid-row:2;justify-self:start}
+#examBtn,#examEdit{grid-column:1/-1;grid-row:2;justify-self:start;margin-top:6px}
 #more{grid-column:2;grid-row:1}
 .wrap{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
 .ltool{position:fixed;left:0;right:0;bottom:0;z-index:8;margin:0;padding:6px 12px calc(6px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line)}
@@ -93,6 +96,7 @@ header h1{font-size:18px}
 /* calendar */
 body.vlist .cal,body.vrev .cal{display:none}body:not(.vlist) .ledger{display:none}
 .cal{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:10px}
+@media (max-width:599px){.cal{padding:8px}}
 .calnav{display:flex;align-items:center;gap:6px}
 .calnav h3{flex:1;font-size:16px;font-weight:600;text-align:center}
 .calnav .stp2{width:40px;height:40px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--ink);font-size:18px;cursor:pointer}
@@ -127,9 +131,18 @@ body.vlist .cal,body.vrev .cal{display:none}body:not(.vlist) .ledger{display:non
 .calkey{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted)}
 .calkey span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--c);margin-right:5px}
 
+/* today: the day's lectures above the month, in the calendar view only */
+.tcard{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px 6px;display:grid;gap:2px}
+body.vlist .tcard,body.vrev .tcard{display:none}
+.tcard h3{margin:0 0 4px;font-size:18px;font-weight:600;line-height:1.3}
+.tcard h3 .num{font-weight:400;color:var(--muted);font-size:13px}
+.tcard .tnone{margin:0;font-size:13px;color:var(--muted)}
+.tcard .empty{color:var(--muted);font-size:14px;margin:0 0 8px}
+.tcard .tfoot{border-top:1px solid var(--line);padding:4px 0 2px}
+.tcard .tfoot .act{font-size:13px;min-height:36px}
 /* the chosen day */
 .calday{border-top:1px solid var(--line);padding-top:12px}
-.calday h3{margin:0 0 4px;font-size:15px;font-weight:600}
+.calday h3{margin:0 0 4px;font-size:16px;font-weight:600}
 .calday h3 .num{font-weight:400;color:var(--muted);font-size:13px}
 .calday .empty{color:var(--muted);font-size:14px;margin:0}
 .sess{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:6px 6px;padding:10px 0;border-top:1px solid var(--line)}
@@ -170,8 +183,8 @@ table{border-collapse:collapse;width:100%;font-size:14px}
 /* phones: number, length and date share a line; a lecture split over several days lists its parts below */
 .ledger tr{display:grid;grid-template-columns:44px 44px auto auto 1fr auto;grid-template-areas:"learn done title title title icons" "learn done n d p icons";align-items:center;column-gap:8px;row-gap:2px;padding:8px 8px 8px 4px;border-bottom:1px solid var(--line)}
 .ledger tr.multi{grid-template-areas:"learn done title title title icons" "learn done n d d icons" "learn done p p p icons"}
-.locked .ledger tr{grid-template-columns:44px auto auto 1fr auto;grid-template-areas:"done title title title icons" "done n d p icons"}
-.locked .ledger tr.multi{grid-template-areas:"done title title title icons" "done n d d icons" "done p p p icons"}
+body:not(.reord) .ledger tr,.locked .ledger tr{grid-template-columns:44px auto auto 1fr auto;grid-template-areas:"done title title title icons" "done n d p icons"}
+body:not(.reord) .ledger tr.multi,.locked .ledger tr.multi{grid-template-areas:"done title title title icons" "done n d d icons" "done p p p icons"}
 .ledger td.n,.ledger td.d,.ledger td.p{align-self:start}
 .ledger tr.sechead,.locked .ledger tr.sechead{display:block;padding:0}
 .ledger td{display:block;padding:0}
@@ -191,8 +204,13 @@ td.p .part.today{color:var(--ink);font-weight:600}
 td.p a{color:inherit;text-decoration:underline dotted;text-underline-offset:3px}
 tr.isdone td.t{color:var(--muted)}
 tr.skipped td:not(:first-child){opacity:.45}
-.locked .ledger .learncol{display:none}
+body:not(.reord) .ledger .learncol,.locked .ledger .learncol{display:none}
 .sechead .num{font-weight:400;font-size:13px;color:var(--muted)}
+.ledger tr.sechead td{padding:0}
+.fold{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:48px;padding:10px 12px;border:0;background:none;color:var(--ink);font:600 15px/1.35 var(--body);text-align:left;cursor:pointer}
+.fold:hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.fold .chev{flex:none;color:var(--muted);transition:transform .25s}
+.fold[aria-expanded="false"] .chev{transform:rotate(-90deg)}
 .none{margin:0;color:var(--muted)}
 .ic .cnt{position:absolute;top:7px;right:5px;min-width:15px;height:15px;padding:0 4px;border-radius:8px;background:var(--ink);color:var(--bg);font:600 10px/15px var(--body);font-variant-numeric:tabular-nums}
 @media (max-width:759px){.ledger td.w .ic{width:36px}}
@@ -201,7 +219,7 @@ tr.skipped td:not(:first-child){opacity:.45}
 .ledger tr,.locked .ledger tr,.ledger tr.sechead,.locked .ledger tr.sechead{display:table-row;padding:0}
 .ledger td,.ledger td.ck,.ledger td.w,.ledger tr.sechead td{display:table-cell;height:auto;vertical-align:middle;padding:6px 12px;border-bottom:1px solid var(--line);font-size:14px;white-space:nowrap}
 .ledger td.t{white-space:normal}
-.ledger tr.sechead td{padding:12px 12px 8px}
+.ledger tr.sechead td{padding:0}
 .ledger td.ck{width:44px}.ledger td.ck input{width:18px;height:18px}
 .ledger td.n{width:44px}.ledger td.n::before{content:none}
 .ledger td.d{width:90px}.ledger td.p{width:220px}.ledger td.w{width:110px;padding-top:0;padding-bottom:0}}
@@ -209,8 +227,7 @@ tr.skipped td:not(:first-child){opacity:.45}
 /* review: subject buttons, a lecture list, and a pop-up for one lecture */
 .review{display:grid;gap:14px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px}
 body:not(.vrev) .review{display:none}
-body.vrev .controls,body.vrev .progress,body.vrev .sections{display:none}
-body.locked .review{order:4}body:not(.locked) .review{order:6}
+body.vrev .plan{display:none}
 .subs{display:flex;flex-wrap:wrap;gap:6px}
 .subs button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--ink);font:13px var(--body);cursor:pointer}
 .subs button::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--c)}
@@ -320,15 +337,27 @@ body:has(dialog[open]){overflow:hidden}
 
 /* progress */
 .progress{display:grid;gap:8px}
+.progress p{font-size:14px}
 .progress p{margin:0;color:var(--muted);font-variant-numeric:tabular-nums}
 .progress p b{color:var(--ink);font-weight:600}
 .progress p .late{color:var(--late)}
 .pbar{height:4px;border-radius:2px;background:var(--line);overflow:hidden}
 .pbar i{display:block;height:100%;width:0;background:var(--ink)}
+.strip{display:flex;gap:3px;height:6px}
+.strip span{flex:var(--w) 1 0;min-width:4px;border-radius:3px;background:color-mix(in srgb,var(--c) 22%,transparent);overflow:hidden}
+.strip span i{display:block;height:100%;width:var(--p);background:var(--c)}
 
 /* settings */
-.controls{display:grid;gap:16px;border-top:1px solid var(--line);padding-top:16px}
-body:not(.locked) .controls{border-top:0;padding-top:0}/* the header already draws that rule while revising */
+.plan{background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.plan>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 12px;padding:10px 14px;min-height:52px;border-radius:10px}
+.plan>summary::-webkit-details-marker{display:none}
+.plan>summary:hover{background:color-mix(in srgb,var(--ink) 3%,transparent)}
+.plan .ptitle{font-size:15px;font-weight:600}
+.plan .psum{grid-column:1;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.plan>summary .chev{grid-column:2;grid-row:1/3;color:var(--muted);transition:transform .25s}
+.plan[open]>summary .chev{transform:rotate(180deg)}
+.pbody{display:grid;gap:16px;padding:14px;border-top:1px solid var(--line)}
+.controls{display:grid;gap:16px}
 .cgroup{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .cgroup .wide{grid-column:1/-1}
 .field{display:grid;gap:6px;align-content:start;font-size:13px;color:var(--muted);min-width:0}
@@ -361,9 +390,8 @@ body:not(.locked) .controls{border-top:0;padding-top:0}/* the header already dra
 @media (min-width:760px){
 .cgroup{display:flex;flex-wrap:wrap;gap:18px 28px;align-items:flex-start}
 .field input{width:auto}.stepper input{flex:none}.seg{display:inline-flex;justify-self:start}.seg button{flex:none}.days label{flex:none;width:40px}}
-.locked .controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.locked .controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .locked .cgroup,.locked #lockHint,.locked .switch,.locked .sections{display:none}
-.locked .lockedsum{display:block}
 .locked #lock{color:var(--ink);background:none;border-color:var(--line);font-weight:400}
 
 /* discipline chooser */
@@ -410,9 +438,8 @@ button.lrow:not(:disabled):active{transform:scale(.985)}
 /* done titles are struck with a drawn line, so ticking one can sweep it across */
 .rbar{display:none;flex-wrap:wrap;align-items:center;gap:8px}
 body.vlist:not(.locked) .rbar{display:flex}
-body.locked .rbar{order:4}body:not(.locked) .rbar{order:6}/* sits directly above the lecture table, which has the same order */
 .rbar .hint{font-size:13px;color:var(--muted)}
-#reordReset,#reordHint{display:none}body.reord #reordReset,body.reord #reordHint{display:inline-flex}
+#reordReset,#reordHint,#listAll,#listNone{display:none}body.reord #reordReset,body.reord #listAll,body.reord #listNone{display:inline-flex}body.reord #reordHint{display:block;flex-basis:100%}
 .grip{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;margin:-4px 6px -4px -6px;border-radius:6px;color:var(--muted);font-size:18px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 .grip:hover{background:var(--bg);color:var(--ink)}
 tr.dragging{background:var(--bg);box-shadow:0 0 0 2px var(--ink) inset}tr.dragging .grip{cursor:grabbing}
@@ -440,7 +467,7 @@ body.still .cell:hover,body.still .lrow:hover span:first-child{transform:none}
 <header>
 <h1>On the Nature of Living Things</h1>
 <div class="hright">
-<button type="button" class="link" id="examBtn">Set TBO 24 exam day</button>
+<button type="button" class="chipbtn" id="examBtn"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4"/></svg><span id="examTxt">Set TBO 24 exam day</span></button>
 <form id="examEdit" hidden><label for="examDate">Exam day</label><input id="examDate" type="date"><button class="ghost">Save</button></form>
 <details id="more"><summary aria-label="More actions" title="More actions">⋯</summary><div class="menu"><button class="ghost" id="syncBtn" type="button">Sync and devices</button><span class="sepl"></span><span class="exp" id="exp" hidden><button class="ghost" id="expJson" type="button">Export plan as JSON</button><button class="ghost" id="expPdf" type="button">Export PDF calendar</button><span class="sepl"></span></span><button class="ghost" id="motion" type="button">Turn off animations</button><button class="ghost" id="reset" type="button">Clear completion marks</button></div></details>
 </div>
@@ -454,14 +481,16 @@ body.still .cell:hover,body.still .lrow:hover span:first-child{transform:none}
 </nav>
 <p class="exnote" id="exnote" role="status"></p>
 
+<section class="tcard" id="today" aria-label="Today"></section>
+
 <section class="cal" id="cal" aria-label="Study calendar">
 <div class="calnav"><button type="button" class="stp2" id="calPrev" aria-label="Previous month">‹</button><h3 id="calMonth" aria-live="polite"></h3><button type="button" class="stp2" id="calNext" aria-label="Next month">›</button><button type="button" class="ghost" id="calToday">Today</button></div>
 <div class="calgrid" id="calGrid"></div>
 <div class="calkey" id="calKey"></div>
-<div class="calday" id="calDay"></div>
+<div class="calday" id="calDay" hidden></div>
 </section>
 
-<div class="rbar" id="rbar"><button type="button" class="ghost" id="reordBtn" aria-pressed="false">Reorder lectures</button><button type="button" class="ghost" id="reordReset">Restore lecture order</button><span class="hint" id="reordHint">Drag a handle to move a lecture within its subject.</span></div>
+<div class="rbar" id="rbar"><button type="button" class="ghost" id="reordBtn" aria-pressed="false">Edit list</button><button type="button" class="ghost" id="listAll">Include all</button><button type="button" class="ghost" id="listNone">Clear selection</button><button type="button" class="ghost" id="reordReset">Restore lecture order</button><span class="hint" id="reordHint">Tick a lecture to include it. Drag a handle to move it within its subject.</span></div>
 <section class="ledger" aria-label="Lecture list">
 <table>
 <thead><tr><th scope="col" class="learncol">Include</th><th scope="col">Done</th><th scope="col">#</th><th scope="col">Lecture</th><th scope="col">Duration</th><th scope="col">Scheduled</th><th scope="col">Watch, notes, review</th></tr></thead>
@@ -477,9 +506,11 @@ body.still .cell:hover,body.still .lrow:hover span:first-child{transform:none}
 
 <section class="progress" aria-label="Progress">
 <p id="progTxt"></p>
-<div class="pbar" role="img" id="tBarWrap"><i id="tBar"></i></div>
+<div class="strip" role="img" id="tBarWrap"></div>
 </section>
 
+<details class="plan" id="plan"><summary><span class="ptitle" id="planT">Plan settings</span><span class="psum" id="planSum"></span><svg class="chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></svg></summary>
+<div class="pbody">
 <section class="controls" aria-label="Pace settings">
 <div class="cgroup">
 <div class="field"><label for="start">Start date</label><input id="start" type="date"></div>
@@ -502,9 +533,11 @@ body.still .cell:hover,body.still .lrow:hover span:first-child{transform:none}
 </section>
 
 <section class="sections" aria-label="Choose sections and see progress">
-<div class="shead"><h2>Choose what to study</h2><span class="hint">Include a discipline in full, or pick lectures in the list. Arrows set the study order.</span><span class="sbtns"><button class="ghost" id="resetOrder" type="button">Restore order</button><button class="ghost" id="selAll" type="button">Include all</button><button class="ghost" id="selNone" type="button">Clear selection</button></span></div>
+<div class="shead"><h2>Choose what to study</h2><span class="hint">Include a subject in full, or pick single lectures with Edit list in the List view. Arrows set the subject order.</span><span class="sbtns"><button class="ghost" id="resetOrder" type="button">Restore order</button><button class="ghost" id="selAll" type="button">Include all</button><button class="ghost" id="selNone" type="button">Clear selection</button></span></div>
 <div id="sections"></div>
 </section>
+</div>
+</details>
 
 <p class="sync" id="sync" role="status">Loading…</p>
 <div class="toast" id="toast" hidden><span id="toastTxt" role="status"></span><button type="button" id="undo">Undo</button></div>
@@ -635,6 +668,11 @@ const SO=s=>{const base=L.filter(x=>x.s===s),m=new Map(base.map(x=>[x.i,x])),r=(
   base.forEach(x=>{if(!r.includes(x))r.push(x)});return r};
 const LO=()=>ORD().flatMap(SO);
 let REORD=false;
+/* subjects in the list fold; the one being studied now starts open. Kept per device */
+let FOLD={};try{FOLD=JSON.parse(localStorage.getItem("bioFold")||"{}")||{}}catch(e){}
+let FOLDCUR=null;
+const curSub=()=>FOLDCUR??=(LO().find(x=>!st.skip[x.i]&&!st.done[x.i])||LO()[0]).s;
+const isOpen=s=>s in FOLD?!!FOLD[s]:s===curSub();
 function setSync(t,bad){const el=$("sync");el.textContent=t;el.classList.toggle("bad",!!bad);if($("syncD").open)renderSync()}
 let undoSnap=null,toastT=null;
 function hideToast(){clearTimeout(toastT);undoSnap=null;$("toast").hidden=true}
@@ -714,7 +752,7 @@ function cheer(cb,x,on,wholeDay){
   else confetti(cx,cy,[COL(x.s),COL(x.s),"var(--ink)"])}
 /* the current view arrives piece by piece */
 function viewIn(v,delay=0){
-  if(v==="cal"){fx(seen($("calGrid").querySelectorAll(".cell:not(.blank)")),"pop",{gap:14,max:40,delay});fx(seen($("calDay").children),"rise",{gap:55,delay:delay+160})}
+  if(v==="cal"){fx(seen($("today").children),"rise",{gap:45,delay});fx(seen($("calGrid").querySelectorAll(".cell:not(.blank)")),"pop",{gap:14,max:40,delay:delay+80});fx(seen($("calDay").children),"rise",{gap:55,delay:delay+160})}
   else if(v==="list")seen($("rows").children).forEach((el,k)=>one(el,el.classList.contains("sechead")?"slide":"fall",delay+Math.min(k,30)*22));
   else{fx($("subs").children,"pop",{gap:45,delay});fx($("studyBar").children,"pop",{gap:45,delay:delay+80});fx(seen($("revList").children),"rise",{gap:26,max:24,delay:delay+120})}}
 $("start").value=st.start;$("hours").value=st.hours;$("hours2").value=HW();
@@ -899,9 +937,9 @@ const todayD=()=>parse(iso(new Date()));
 const away=d=>{const n=dayDiff(todayD(),d);return n<0?"":n===0?"today":n===1?"tomorrow":n<14?"in "+n+" days":"in "+Math.round(n/7)+" weeks"};
 function renderHeader(){
   const b=$("examBtn");
-  if(!st.exam){b.textContent="Set TBO 24 exam day";b.removeAttribute("title");return}
+  if(!st.exam){$("examTxt").textContent="Set TBO 24 exam day";b.removeAttribute("title");return}
   const n=dayDiff(todayD(),parse(st.exam));
-  b.textContent=n>1?n+" days to TBO 24":n===1?"1 day to TBO 24":n===0?"TBO 24 is today":"TBO 24 has passed";
+  $("examTxt").textContent=n>1?n+" days to TBO 24":n===1?"1 day to TBO 24":n===0?"TBO 24 is today":"TBO 24 has passed";
   b.title="Exam day "+fmt(parse(st.exam))+". Press to change.";
 }
 function renderBehind(){
@@ -924,7 +962,11 @@ function renderProgress(last){
       if(over>0)t+=` <span class="late">That is ${over} ${over===1?"day":"days"} after the exam.</span>`}}
   $("progTxt").innerHTML=t;
   const pc=total?(total-left)/total*100:0;
-  $("tBar").style.width=pc+"%";$("tBarWrap").setAttribute("aria-label",Math.round(pc)+"% of study time done");
+  /* one segment per subject, as wide as its share of the study time, filled as far as it is done */
+  $("tBarWrap").innerHTML=ORD().map(sx=>{const xs=sel.filter(x=>x.s===sx),t=xs.reduce((a,x)=>a+studySec(x),0);if(!t)return"";
+    const l=xs.filter(x=>!st.done[x.i]).reduce((a,x)=>a+studySec(x)*(1-Math.min(1,PG(x.i)/x.sec)),0);
+    return`<span style="--c:${COL(sx)};--w:${Math.round(t)};--p:${((t-l)/t*100).toFixed(1)}%" title="${sx}: ${Math.round((t-l)/t*100)}% done"><i></i></span>`}).join("");
+  $("tBarWrap").setAttribute("aria-label",Math.round(pc)+"% of study time done");
 }
 function render(){
   const today=iso(new Date()),L0=st.locked;
@@ -940,6 +982,8 @@ function render(){
   document.querySelectorAll("#extraSeg button").forEach(b=>{b.setAttribute("aria-pressed",String(+b.dataset.v===+st.extra));b.disabled=L0});
   $("hMinus").disabled=L0||st.hours<=.25;$("hPlus").disabled=L0||st.hours>=12;$("hours").value=st.hours;$("h2Minus").disabled=L0||HW()<=.25;$("h2Plus").disabled=L0||HW()>=12;$("hours2").value=HW();
   if(L0)$("lockedSum").textContent="Plan sealed "+fmt(parse(st.lockedOn||today))+": "+planBits().join(", ");
+  $("planT").textContent=L0?"Plan sealed "+fmt(parse(st.lockedOn||today)):"Plan settings";
+  $("planSum").textContent=(L0?"":"From "+fmt(parse(st.start))+", ")+planBits().join(", ");
   clearTimeout(armT);delete $("lock").dataset.arm;
   $("lock").textContent=L0?"Revise the plan":"Seal the plan";
   ["start","hours","hours2","selAll","selNone","resetOrder"].forEach(id=>$(id).disabled=L0);
@@ -949,13 +993,15 @@ function render(){
     if(st.hideSkip&&!xs.length)return"";
     return`<div class="srow${xs.length?"":" off"}"><label class="scheck"><input type="checkbox" data-sec="${s}" ${xs.length===all.length?"checked":""} ${xs.length&&xs.length<all.length?'data-mixed="1"':""} ${L0?"disabled":""}> <a href="#${s.replace(/\W+/g,"-").toLowerCase()}">${s}</a></label><div class="bar" role="img" aria-label="${s}: ${Math.round(pct)}% of selected watch time done"><i style="width:${pct}%"></i></div><span class="num">${d} of ${xs.length} done · ${Math.round(tot/3600)} h</span><span class="mv"><button type="button" class="arrow" data-mv="${k}" data-dir="-1" ${k===0||L0?"disabled":""} aria-label="Move ${s} up">↑</button><button type="button" class="arrow" data-mv="${k}" data-dir="1" ${k===ord.length-1||L0?"disabled":""} aria-label="Move ${s} down">↓</button></span></div>`}).join("")||'<p class="none">No disciplines are included yet. Turn off “Hide lectures I\'m not studying” to choose some.</p>';
   document.querySelectorAll("[data-mixed]").forEach(c=>c.indeterminate=true);
-  let h="",cur="";
+  let h="",cur="";FOLDCUR=null;
   for(const x of LO()){
     if(st.hideSkip&&st.skip[x.i])continue;
-    if(x.s!==cur){cur=x.s;const xs=L.filter(y=>y.s===cur);h+=`<tr class="sechead" id="${cur.replace(/\W+/g,"-").toLowerCase()}"><td colspan="7" style="--c:${COL(cur)}">${cur} <span class="num">lectures ${Math.min(...xs.map(y=>y.i))}–${Math.max(...xs.map(y=>y.i))}</span></td></tr>`}
+    if(x.s!==cur){cur=x.s;const xs=L.filter(y=>y.s===cur),inc=xs.filter(y=>!st.skip[y.i]),dn=inc.filter(y=>st.done[y.i]).length,op=isOpen(cur);
+      h+=`<tr class="sechead" id="${cur.replace(/\W+/g,"-").toLowerCase()}"><td colspan="7" style="--c:${COL(cur)}"><button type="button" class="fold" data-fold="${esc(cur)}" aria-expanded="${op}"><span>${cur} <span class="num">lectures ${Math.min(...xs.map(y=>y.i))}–${Math.max(...xs.map(y=>y.i))} · ${dn} of ${inc.length} done</span></span>${CHEV}</button></td></tr>`}
+    if(!isOpen(cur))continue;
     const p=out[x.i];let ptxt=st.skip[x.i]?"Not included":st.done[x.i]?"Done":"Not scheduled";
-    if(p){const multi=p.length>1;ptxt=p.map(q=>{const c=partState({x,p:q});
-        return`<span class="part ${c}">${fmtS(q.date)}${multi?`, <a href="${watchUrl(x.i,q.from)}" ${EXT} title="Watch from ${clock(q.from)}">${clock(q.from)}–${clock(q.to)}</a>`:""}${c==="late"?", behind":c==="done"?", done":""}</span>`}).join("")}
+    if(p){const multi=p.length>1;ptxt=p.map((q,k)=>{const c=partState({x,p:q});
+        return`<span class="part ${c}">${fmtS(q.date)}${multi?` · Part ${k+1} of ${p.length} · video <a href="${watchUrl(x.i,q.from)}" ${EXT} title="Watch from ${clock(q.from)}">${clock(q.from)} to ${clock(q.to)}</a>`:""}${c==="late"?", behind":c==="done"?", done":""}</span>`}).join("")}
     const from=PG(x.i);
     const nq=cardsOf(x.i).length;
     h+=`<tr data-lrow="${x.i}" data-lsec="${esc(x.s)}" class="${st.done[x.i]?"isdone":""}${st.skip[x.i]?" skipped":""}${p&&p.length>1?" multi":""}"><td class="ck learncol"><input type="checkbox" id="l${x.i}" data-learn="${x.i}" ${st.skip[x.i]?"":"checked"} aria-label="Include lecture ${x.i}"></td><td class="ck donecol"><input type="checkbox" id="c${x.i}" data-i="${x.i}" ${st.done[x.i]?"checked":""} ${st.skip[x.i]?"disabled":""} aria-label="Mark lecture ${x.i} done"></td><td class="n">${x.i}</td><td class="t">${REORD&&!st.locked?`<span class="grip" data-grip="${x.i}" title="Drag to move" aria-label="Drag to move lecture ${x.i}">⠿</span>`:""}<span class="ttx">${x.t}</span></td><td class="d">${x.d}</td><td class="p">${ptxt}</td><td class="w"><a href="${watchUrl(x.i,from)}" ${EXT} class="ic" title="${from?"Resume at "+clock(from):"Watch"}" aria-label="${from?"Resume lecture "+x.i+" at "+clock(from):"Watch lecture "+x.i}">${SVG_PLAY}</a>${NOTES[x.i-1].map(([t,id])=>{const a=/annotated/.test(t),n=(a?"My annotated notes: ":"Notes: ")+t;return`<a class="ic" href="https://drive.google.com/file/d/${id}/view" ${EXT} title="${n}" aria-label="${n}">${a?SVG_PEN:SVG_DOC}</a>`}).join("")}<button type="button" class="ic" data-lec="${x.i}" title="Review: your questions and links" aria-label="Review lecture ${x.i}${nq?", "+count(nq,"question"):""}">${SVG_CARD}${nq?`<span class="cnt" aria-hidden="true">${nq}</span>`:""}</button></td></tr>`;
@@ -964,17 +1010,40 @@ function render(){
   renderCal();renderReview();if($("lec").open)renderLec();
 }
 const EXT='target="_blank" rel="noopener"';
+const CHEV='<svg class="chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></svg>';
 const SVG_PLAY='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-2 14.5v-9l7 4.5-7 4.5Z"/></svg>';
 const SVG_DOC='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M6 3h8l4 4v14H6z M14 3v4h4"/><path stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M9 12h6M9 16h6"/></svg>';
 const SVG_PEN='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M4 20h4L19 9l-4-4L4 16z M13 7l4 4"/></svg>';
 const SVG_CLOCK='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17Z M12 8v4.3l2.8 1.7"/></svg>';
 const SVG_CARD='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 5h16v14H4z M9.5 10a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5 M12 16.4v.1"/></svg>';
+function sessHTML(r,ri,at,next,pf){const x=r.x,state=partState(r),dn2=state==="done",pos=PG(x.i);
+    const resume=!dn2&&pos>0&&pos>=r.p.from-1;
+    const from=resume?pos:r.p.from;
+    const label=resume?"Resume at "+clock(pos):dn2?"Watch again":r.p.from?"Watch from "+clock(r.p.from):"Watch";
+    const meta=[x.s,r.n>1?`Part ${r.j+1} of ${r.n}, ${clock(r.p.from)}–${clock(r.p.to)}`:r.p.from?`Rest of video, ${clock(r.p.from)}–${clock(r.p.to)}`:`Video ${x.d}`,fmtMin(mins(r.p))];
+    if(state==="late")meta.push("behind");
+    const notes=NOTES[x.i-1].map(([t,id])=>{const a=/annotated/.test(t);return`<a class="act" href="https://drive.google.com/file/d/${id}/view" ${EXT} title="${t}">${a?SVG_PEN:SVG_DOC}${a?"My notes":"Notes"}</a>`}).join("");
+    return`<div class="sess${dn2?" isdone":""}${state==="late"?" late":""}"><label class="ck2" title="Mark done"><input type="checkbox" data-r="${ri}" ${dn2?"checked":""} aria-label="Mark lecture ${x.i}${r.n>1?" part "+(r.j+1):""} done"></label><div class="info" style="--c:${COL(x.s)}">${at[ri]?`<div class="at">${at[ri]}</div>`:""}<div class="tt"><span class="ttx">${x.i}. ${x.t}</span></div><div class="meta">${meta.join(" · ")}</div></div><div class="acts"><a class="btn${ri===next?" primary":""}" href="${watchUrl(x.i,from)}" ${EXT}>${label}</a><span class="sub">${notes}<button type="button" class="act" data-pos="${ri}" aria-expanded="false">${SVG_CLOCK}Set position</button><button type="button" class="act" data-lec="${x.i}">${SVG_CARD}Review${cardsOf(x.i).length?" ("+cardsOf(x.i).length+")":""}</button></span></div><form class="posf" data-r="${ri}" hidden novalidate><label for="pos${pf}${ri}">Stopped at</label><input id="pos${pf}${ri}" value="${pos?clock(pos):""}" placeholder="45:00" autocomplete="off"><button class="ghost">Save position</button><small role="alert"></small></form></div>`}
+/* the Today card: today's lectures, or the next study day's when today has none */
+let TODIT=[],TODAYDS=null,dayOpen=false;
+function renderToday(by,today){
+  const el=$("today"),ds=TODAYDS;
+  if(!ds){TODIT=[];el.innerHTML=`<h3>Today</h3><p class="empty">${L.some(x=>!st.skip[x.i]&&!st.done[x.i])?"Nothing is scheduled ahead.":"Every chosen lecture is done."}</p>`;return}
+  const it=by[ds],d=parse(ds),tot=it.reduce((a,r)=>a+mins(r.p),0),isT=ds===today;
+  const when=(ds===iso(new Date(Date.now()+864e5))?"Tomorrow, ":"")+d.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
+  let h=isT?`<h3>Today, ${when} <span class="num">${fmtMin(tot)} of study</span></h3>`
+    :`<p class="tnone">Nothing is scheduled today.</p><h3>Next: ${when} <span class="num">${fmtMin(tot)} of study</span></h3>`;
+  const next=it.findIndex(r=>!partDone(r)),at=timesFor(d,it);
+  h+=it.map((r,ri)=>sessHTML(r,ri,at,next,"t")).join("");
+  h+=`<div class="tfoot"><button type="button" class="act" id="todayEdit">Change hours or study times</button></div>`;
+  TODIT=it;el.innerHTML=h}
 let calM=null,selDay=null,selAuto=true,CALIT=[];
 const mkey=d=>d.getFullYear()*12+d.getMonth();
 function renderCal(){
   const rows=sched(),by={},today=iso(new Date()),tD=parse(today);
   for(const r of rows){const d=iso(r.p.date);(by[d]=by[d]||[]).push(r)}
   const dates=Object.keys(by).sort();
+  TODAYDS=by[today]?today:(dates.find(d=>d>today)||null);
   if(!selDay||selAuto){const nd2=by[today]?today:(dates.find(d=>d>=today)||dates[0]||today);if(nd2!==selDay){selDay=nd2;calM=null}}
   const lo=Math.min(mkey(tD),dates.length?mkey(parse(dates[0])):mkey(tD)),hi=Math.max(mkey(tD),dates.length?mkey(parse(dates[dates.length-1])):mkey(tD));
   if(calM==null)calM=mkey(parse(selDay));calM=Math.min(hi,Math.max(lo,calM));
@@ -998,16 +1067,11 @@ function renderCal(){
     d+=`<div class="dayh"><span>${hrs?fmtMin(hrs*60)+" available":"Day off"}${own?", changed from "+(usualH(sd)?fmtMin(usualH(sd)*60):"a rest day"):""}.</span><button type="button" class="act" id="dayBtn" aria-expanded="false" aria-controls="dayForm" aria-label="Change hours for this day">Change</button></div><form class="dayf" id="dayForm" hidden novalidate><label for="dayH">Hours on ${when}</label><div class="stepper"><button type="button" class="stp" data-step="-0.25" aria-label="Fewer hours">−</button><input id="dayH" type="number" min="0" max="12" step="0.25" inputmode="decimal" value="${hrs}"><span class="unit">h</span><button type="button" class="stp" data-step="0.25" aria-label="More hours">+</button></div><button class="ghost">Save</button>${own?'<button type="button" class="act" id="dayReset">Use usual hours</button>':""}<small role="alert"></small></form>`}
   if(selDay>=today&&isOff(sd)&&isStudy(sd))d+=timeEditor(sd);
   if(!it.length)d+=`<p class="empty">${isStudy(sd)?"Nothing is scheduled for this day.":"A day of rest."}</p>`;
-  const next=it.findIndex(r=>!partDone(r)),at=timesFor(sd,it);
-  it.forEach((r,ri)=>{const x=r.x,state=partState(r),dn2=state==="done",pos=PG(x.i);
-    const resume=!dn2&&pos>0&&pos>=r.p.from-1;
-    const from=resume?pos:r.p.from;
-    const label=resume?"Resume at "+clock(pos):dn2?"Watch again":r.p.from?"Watch from "+clock(r.p.from):"Watch";
-    const meta=[x.s,r.n>1?`Part ${r.j+1} of ${r.n}, ${clock(r.p.from)}–${clock(r.p.to)}`:r.p.from?`Rest of video, ${clock(r.p.from)}–${clock(r.p.to)}`:`Video ${x.d}`,fmtMin(mins(r.p))];
-    if(state==="late")meta.push("behind");
-    const notes=NOTES[x.i-1].map(([t,id])=>{const a=/annotated/.test(t);return`<a class="act" href="https://drive.google.com/file/d/${id}/view" ${EXT} title="${t}">${a?SVG_PEN:SVG_DOC}${a?"My notes":"Notes"}</a>`}).join("");
-    d+=`<div class="sess${dn2?" isdone":""}${state==="late"?" late":""}"><label class="ck2" title="Mark done"><input type="checkbox" data-r="${ri}" ${dn2?"checked":""} aria-label="Mark lecture ${x.i}${r.n>1?" part "+(r.j+1):""} done"></label><div class="info" style="--c:${COL(x.s)}">${at[ri]?`<div class="at">${at[ri]}</div>`:""}<div class="tt"><span class="ttx">${x.i}. ${x.t}</span></div><div class="meta">${meta.join(" · ")}</div></div><div class="acts"><a class="btn${ri===next?" primary":""}" href="${watchUrl(x.i,from)}" ${EXT}>${label}</a><span class="sub">${notes}<button type="button" class="act" data-pos="${ri}" aria-expanded="false">${SVG_CLOCK}Set position</button><button type="button" class="act" data-lec="${x.i}">${SVG_CARD}Review${cardsOf(x.i).length?" ("+cardsOf(x.i).length+")":""}</button></span></div><form class="posf" data-r="${ri}" hidden novalidate><label for="pos${ri}">Stopped at</label><input id="pos${ri}" value="${pos?clock(pos):""}" placeholder="45:00" autocomplete="off"><button class="ghost">Save position</button><small role="alert"></small></form></div>`});
-  CALIT=it;$("calDay").innerHTML=d;
+  const next=it.findIndex(r=>!partDone(r)),at=timesFor(sd,it),inCard=selDay===TODAYDS&&it.length>0;
+  if(inCard)d+=`<p class="empty">This day's lectures are in the card above the calendar.</p>`;
+  else d+=it.map((r,ri)=>sessHTML(r,ri,at,next,"d")).join("");
+  CALIT=inCard?[]:it;$("calDay").innerHTML=d;$("calDay").hidden=!dayOpen;
+  renderToday(by,today);
 }
 /* ---- review: your own questions and links, per lecture ---- */
 const cardsOf=i=>st.cards?.[i]||[],linksOf=i=>st.links?.[i]||[];
@@ -1361,18 +1425,26 @@ function setView(v){VIEW=v;try{localStorage.setItem("bioView",v)}catch(e){}
 setView(VIEW);
 const go=(v,b)=>{one(b,"press");if(v===VIEW)return;setView(v);viewIn(v)};
 $("vCal").addEventListener("click",e=>go("cal",e.currentTarget));$("vList").addEventListener("click",e=>go("list",e.currentTarget));$("vRev").addEventListener("click",e=>go("rev",e.currentTarget));
-$("calGrid").addEventListener("click",e=>{const b=e.target.closest("[data-day]");if(!b)return;selDay=b.dataset.day;selAuto=false;renderCal();one($("calGrid").querySelector(".cell.sel"),"bump");fx($("calDay").children,"rise",{gap:55})});
+$("calGrid").addEventListener("click",e=>{const b=e.target.closest("[data-day]");if(!b)return;selDay=b.dataset.day;selAuto=false;dayOpen=selDay!==TODAYDS;renderCal();one($("calGrid").querySelector(".cell.sel"),"bump");
+  if(dayOpen)fx($("calDay").children,"rise",{gap:55});else{toToday();fx($("today").children,"rise",{gap:45})}});
 const monthIn=()=>{one($("calMonth"),"press");fx($("calGrid").querySelectorAll(".cell:not(.blank)"),"pop",{gap:14,max:40})};
 $("calPrev").addEventListener("click",()=>{selAuto=false;calM--;renderCal();monthIn()});$("calNext").addEventListener("click",()=>{selAuto=false;calM++;renderCal();monthIn()});
-$("calToday").addEventListener("click",()=>{selDay=iso(new Date());selAuto=false;calM=mkey(new Date());renderCal();monthIn();fx($("calDay").children,"rise",{gap:55,delay:160})});
-$("calDay").addEventListener("change",e=>{const t=e.target;if(t.type!=="checkbox")return;const k=t.dataset.r,r=CALIT[+k],on=t.checked;if(!r)return;
-  withUndo(`Lecture ${r.x.i}${r.n>1?" part "+(r.j+1):""} ${on?"marked done":"unmarked"}`,()=>markPart(r,on));
-  const cb=document.querySelector(`#calDay input[type=checkbox][data-r="${k}"]`);cb?.focus();
-  cheer(cb,r.x,on,CALIT.length>0&&CALIT.every(partDone))});
-$("calDay").addEventListener("click",e=>{const b=e.target.closest("[data-pos]");if(!b)return;const f=b.closest(".sess").querySelector(".posf");f.hidden=!f.hidden;b.setAttribute("aria-expanded",String(!f.hidden));if(!f.hidden){f.querySelector("input").select();one(f,"fall")}});
-$("calDay").addEventListener("submit",e=>{e.preventDefault();const f=e.target,r=CALIT[+f.dataset.r];if(!r)return;const x=r.x,v=parsePos(f.querySelector("input").value);
-  if(v===null||v>x.sec){f.querySelector("small").textContent=v===null?"Type minutes, like 45, or a time like 1:02:30.":`This video is only ${x.d} long.`;return}
-  withUndo(v>=x.sec-5?`Lecture ${x.i} marked done`:`Position saved at ${clock(v)}`,()=>setPos(x,v))});
+$("calToday").addEventListener("click",()=>{selDay=iso(new Date());selAuto=false;dayOpen=false;calM=mkey(new Date());renderCal();monthIn();toToday();fx($("today").children,"rise",{gap:45,delay:160})});
+/* a lecture session's tick box, Set position and position form, in the Today card and the day panel alike */
+function bindSess(el,items){
+  el.addEventListener("change",e=>{const t=e.target;if(t.type!=="checkbox"||t.dataset.r==null)return;const k=t.dataset.r,r=items()[+k],on=t.checked;if(!r)return;
+    withUndo(`Lecture ${r.x.i}${r.n>1?" part "+(r.j+1):""} ${on?"marked done":"unmarked"}`,()=>markPart(r,on));
+    const cb=el.querySelector(`input[type=checkbox][data-r="${k}"]`);cb?.focus();
+    cheer(cb,r.x,on,items().length>0&&items().every(partDone))});
+  el.addEventListener("click",e=>{const b=e.target.closest("[data-pos]");if(!b)return;const f=b.closest(".sess").querySelector(".posf");f.hidden=!f.hidden;b.setAttribute("aria-expanded",String(!f.hidden));if(!f.hidden){f.querySelector("input").select();one(f,"fall")}});
+  el.addEventListener("submit",e=>{const f=e.target;if(!f.classList.contains("posf"))return;e.preventDefault();const r=items()[+f.dataset.r];if(!r)return;const x=r.x,v=parsePos(f.querySelector("input").value);
+    if(v===null||v>x.sec){f.querySelector("small").textContent=v===null?"Type minutes, like 45, or a time like 1:02:30.":`This video is only ${x.d} long.`;return}
+    withUndo(v>=x.sec-5?`Lecture ${x.i} marked done`:`Position saved at ${clock(v)}`,()=>setPos(x,v))})}
+bindSess($("calDay"),()=>CALIT);bindSess($("today"),()=>TODIT);
+const toToday=()=>$("today").scrollIntoView({behavior:calm()?"auto":"smooth",block:"start"});
+$("today").addEventListener("click",e=>{if(!e.target.closest("#todayEdit")||!TODAYDS)return;
+  selDay=TODAYDS;selAuto=false;dayOpen=true;calM=mkey(parse(TODAYDS));renderCal();
+  $("calDay").scrollIntoView({behavior:calm()?"auto":"smooth",block:"start"});$("dayBtn")?.focus({preventScroll:true});fx($("calDay").children,"rise",{gap:55})});
 
 function setDayHours(v){
   const ds=selDay,d=parse(ds),when=d.toLocaleDateString("en-GB",{day:"numeric",month:"short"});
@@ -1441,7 +1513,17 @@ $("sections").addEventListener("change",e=>{const s=e.target.dataset.sec;if(!s)r
 $("sections").addEventListener("click",e=>{const b=e.target.closest("[data-mv]");if(!b||st.locked)return;const o=ORD(),k=+b.dataset.mv,j=k+ +b.dataset.dir;if(j<0||j>=o.length)return;[o[k],o[j]]=[o[j],o[k]];swap(".srow",el=>el.querySelector("[data-sec]").dataset.sec,()=>{st.order=o;save();render()});const nb=document.querySelector(`[data-mv="${j}"][data-dir="${b.dataset.dir}"]`);(nb&&!nb.disabled?nb:document.querySelector(`[data-mv="${j}"]:not(:disabled)`))?.focus()});
 $("resetOrder").addEventListener("click",()=>{if(st.locked)return;swap(".srow",el=>el.querySelector("[data-sec]").dataset.sec,()=>{st.order=null;save();render()})});
 /* ---- lecture order: drag a handle to move a lecture inside its subject ---- */
-function setReord(on){REORD=on&&!st.locked;document.body.classList.toggle("reord",REORD);$("reordBtn").setAttribute("aria-pressed",REORD);$("reordBtn").textContent=REORD?"Done":"Reorder lectures";render()}
+function setReord(on){REORD=on&&!st.locked;document.body.classList.toggle("reord",REORD);$("reordBtn").setAttribute("aria-pressed",REORD);$("reordBtn").textContent=REORD?"Done":"Edit list";render()}
+$("listAll").addEventListener("click",()=>withUndo("Every lecture included",()=>{st.skip={}}));
+$("listNone").addEventListener("click",()=>withUndo("Selection cleared",()=>{L.forEach(x=>st.skip[x.i]=1)}));
+function setFold(s,open){FOLD[s]=open;try{localStorage.setItem("bioFold",JSON.stringify(FOLD))}catch(e){}render()}
+$("rows").addEventListener("click",e=>{const b=e.target.closest("[data-fold]");if(!b)return;const s=b.dataset.fold;setFold(s,!isOpen(s));
+  const nb=[...$("rows").querySelectorAll("[data-fold]")].find(x=>x.dataset.fold===s);nb?.focus();
+  if(isOpen(s)){let r=nb?.closest("tr").nextElementSibling;const rs=[];while(r&&!r.classList.contains("sechead")){rs.push(r);r=r.nextElementSibling}fx(rs,"fall",{gap:18,max:20})}});
+/* a subject's name in the settings opens it in the list */
+$("sections").addEventListener("click",e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;e.preventDefault();const s=a.closest(".srow")?.querySelector("[data-sec]")?.dataset.sec;if(!s)return;
+  FOLD[s]=true;try{localStorage.setItem("bioFold",JSON.stringify(FOLD))}catch(x){}if(VIEW!=="list")setView("list");render();
+  document.getElementById(a.getAttribute("href").slice(1))?.scrollIntoView({behavior:calm()?"auto":"smooth",block:"start"})});
 $("reordBtn").addEventListener("click",()=>setReord(!REORD));
 $("reordReset").addEventListener("click",()=>{if(st.locked||!st.lord)return;st.lord=null;save();render()});
 let gdrag=null;
