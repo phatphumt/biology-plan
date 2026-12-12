@@ -408,6 +408,13 @@ button.lrow:not(:disabled):active{transform:scale(.985)}
 #more .menu{transform-origin:top right}
 .ans{transform-origin:top}
 /* done titles are struck with a drawn line, so ticking one can sweep it across */
+.rbar{display:none;flex-wrap:wrap;align-items:center;gap:8px}
+body.vlist:not(.locked) .rbar{display:flex}
+.rbar .hint{font-size:13px;color:var(--muted)}
+#reordReset,#reordHint{display:none}body.reord #reordReset,body.reord #reordHint{display:inline-flex}
+.grip{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;margin:-4px 6px -4px -6px;border-radius:6px;color:var(--muted);font-size:18px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.grip:hover{background:var(--bg);color:var(--ink)}
+tr.dragging{background:var(--bg);box-shadow:0 0 0 2px var(--ink) inset}tr.dragging .grip{cursor:grabbing}
 .ttx{background:linear-gradient(currentColor,currentColor) no-repeat 0 58%/0 1px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 tr.isdone .ttx,.sess.isdone .ttx{background-size:100% 1px}
 .bit{position:fixed;z-index:30;pointer-events:none}
@@ -453,6 +460,7 @@ body.still .cell:hover,body.still .lrow:hover span:first-child{transform:none}
 <div class="calday" id="calDay"></div>
 </section>
 
+<div class="rbar" id="rbar"><button type="button" class="ghost" id="reordBtn" aria-pressed="false">Reorder lectures</button><button type="button" class="ghost" id="reordReset">Restore lecture order</button><span class="hint" id="reordHint">Drag a handle to move a lecture within its subject.</span></div>
 <section class="ledger" aria-label="Lecture list">
 <table>
 <thead><tr><th scope="col" class="learncol">Include</th><th scope="col">Done</th><th scope="col">#</th><th scope="col">Lecture</th><th scope="col">Duration</th><th scope="col">Scheduled</th><th scope="col">Watch, notes, review</th></tr></thead>
@@ -621,7 +629,11 @@ const isStudy=d=>hoursOn(d)>0;
 const DEF=JSON.stringify(st);
 try{const v=JSON.parse(localStorage.getItem(KEY)||"null");if(v)st=Object.assign(st,v)}catch(e){}
 const ORD=()=>{const o=(st.order||[]).filter(s=>SECS.includes(s));SECS.forEach(s=>{if(!o.includes(s))o.push(s)});return o};
-const LO=()=>ORD().flatMap(s=>L.filter(x=>x.s===s));
+/* lectures of one subject in the saved order (st.lord[subject] lists lecture numbers); new ones fall to the end */
+const SO=s=>{const base=L.filter(x=>x.s===s),m=new Map(base.map(x=>[x.i,x])),r=((st.lord&&st.lord[s])||[]).filter(i=>m.has(i)).map(i=>m.get(i));
+  base.forEach(x=>{if(!r.includes(x))r.push(x)});return r};
+const LO=()=>ORD().flatMap(SO);
+let REORD=false;
 function setSync(t,bad){const el=$("sync");el.textContent=t;el.classList.toggle("bad",!!bad);if($("syncD").open)renderSync()}
 let undoSnap=null,toastT=null;
 function hideToast(){clearTimeout(toastT);undoSnap=null;$("toast").hidden=true}
@@ -939,13 +951,13 @@ function render(){
   let h="",cur="";
   for(const x of LO()){
     if(st.hideSkip&&st.skip[x.i])continue;
-    if(x.s!==cur){cur=x.s;const xs=L.filter(y=>y.s===cur);h+=`<tr class="sechead" id="${cur.replace(/\W+/g,"-").toLowerCase()}"><td colspan="7" style="--c:${COL(cur)}">${cur} <span class="num">lectures ${xs[0].i}–${xs[xs.length-1].i}</span></td></tr>`}
+    if(x.s!==cur){cur=x.s;const xs=L.filter(y=>y.s===cur);h+=`<tr class="sechead" id="${cur.replace(/\W+/g,"-").toLowerCase()}"><td colspan="7" style="--c:${COL(cur)}">${cur} <span class="num">lectures ${Math.min(...xs.map(y=>y.i))}–${Math.max(...xs.map(y=>y.i))}</span></td></tr>`}
     const p=out[x.i];let ptxt=st.skip[x.i]?"Not included":st.done[x.i]?"Done":"Not scheduled";
     if(p){const multi=p.length>1;ptxt=p.map(q=>{const c=partState({x,p:q});
         return`<span class="part ${c}">${fmtS(q.date)}${multi?`, <a href="${watchUrl(x.i,q.from)}" ${EXT} title="Watch from ${clock(q.from)}">${clock(q.from)}–${clock(q.to)}</a>`:""}${c==="late"?", behind":c==="done"?", done":""}</span>`}).join("")}
     const from=PG(x.i);
     const nq=cardsOf(x.i).length;
-    h+=`<tr class="${st.done[x.i]?"isdone":""}${st.skip[x.i]?" skipped":""}${p&&p.length>1?" multi":""}"><td class="ck learncol"><input type="checkbox" id="l${x.i}" data-learn="${x.i}" ${st.skip[x.i]?"":"checked"} aria-label="Include lecture ${x.i}"></td><td class="ck donecol"><input type="checkbox" id="c${x.i}" data-i="${x.i}" ${st.done[x.i]?"checked":""} ${st.skip[x.i]?"disabled":""} aria-label="Mark lecture ${x.i} done"></td><td class="n">${x.i}</td><td class="t"><span class="ttx">${x.t}</span></td><td class="d">${x.d}</td><td class="p">${ptxt}</td><td class="w"><a href="${watchUrl(x.i,from)}" ${EXT} class="ic" title="${from?"Resume at "+clock(from):"Watch"}" aria-label="${from?"Resume lecture "+x.i+" at "+clock(from):"Watch lecture "+x.i}">${SVG_PLAY}</a>${NOTES[x.i-1].map(([t,id])=>{const a=/annotated/.test(t),n=(a?"My annotated notes: ":"Notes: ")+t;return`<a class="ic" href="https://drive.google.com/file/d/${id}/view" ${EXT} title="${n}" aria-label="${n}">${a?SVG_PEN:SVG_DOC}</a>`}).join("")}<button type="button" class="ic" data-lec="${x.i}" title="Review: your questions and links" aria-label="Review lecture ${x.i}${nq?", "+count(nq,"question"):""}">${SVG_CARD}${nq?`<span class="cnt" aria-hidden="true">${nq}</span>`:""}</button></td></tr>`;
+    h+=`<tr data-lrow="${x.i}" data-lsec="${esc(x.s)}" class="${st.done[x.i]?"isdone":""}${st.skip[x.i]?" skipped":""}${p&&p.length>1?" multi":""}"><td class="ck learncol"><input type="checkbox" id="l${x.i}" data-learn="${x.i}" ${st.skip[x.i]?"":"checked"} aria-label="Include lecture ${x.i}"></td><td class="ck donecol"><input type="checkbox" id="c${x.i}" data-i="${x.i}" ${st.done[x.i]?"checked":""} ${st.skip[x.i]?"disabled":""} aria-label="Mark lecture ${x.i} done"></td><td class="n">${x.i}</td><td class="t">${REORD&&!st.locked?`<span class="grip" data-grip="${x.i}" title="Drag to move" aria-label="Drag to move lecture ${x.i}">⠿</span>`:""}<span class="ttx">${x.t}</span></td><td class="d">${x.d}</td><td class="p">${ptxt}</td><td class="w"><a href="${watchUrl(x.i,from)}" ${EXT} class="ic" title="${from?"Resume at "+clock(from):"Watch"}" aria-label="${from?"Resume lecture "+x.i+" at "+clock(from):"Watch lecture "+x.i}">${SVG_PLAY}</a>${NOTES[x.i-1].map(([t,id])=>{const a=/annotated/.test(t),n=(a?"My annotated notes: ":"Notes: ")+t;return`<a class="ic" href="https://drive.google.com/file/d/${id}/view" ${EXT} title="${n}" aria-label="${n}">${a?SVG_PEN:SVG_DOC}</a>`}).join("")}<button type="button" class="ic" data-lec="${x.i}" title="Review: your questions and links" aria-label="Review lecture ${x.i}${nq?", "+count(nq,"question"):""}">${SVG_CARD}${nq?`<span class="cnt" aria-hidden="true">${nq}</span>`:""}</button></td></tr>`;
   }
   $("rows").innerHTML=h||'<tr><td colspan="7" class="none">No lectures have been chosen yet.</td></tr>';
   renderCal();renderReview();if($("lec").open)renderLec();
@@ -1009,7 +1021,7 @@ function renderReview(){
   $("subs").innerHTML=ORD().map(s=>`<button type="button" data-sub="${s}" aria-pressed="${s===cur}" style="--c:${COL(s)}">${s}${cardsIn(L.filter(x=>x.s===s)).length?` <span class="qn">${cardsIn(L.filter(x=>x.s===s)).length}</span>`:""}</button>`).join("");
   const row=x=>{const q=cardsOf(x.i).length,l=linksOf(x.i).length;
     return`<button type="button" class="lrow" data-lec="${x.i}" style="--c:${COL(x.s)}"><span>${x.i}. ${x.t}</span><span class="ct">${[q?count(q,"question"):"",l?count(l,"link"):""].filter(Boolean).join(", ")}</span></button>`};
-  const xs=L.filter(x=>x.s===cur),a=xs.filter(started).reverse(),b=xs.filter(x=>!started(x));
+  const xs=SO(cur),a=xs.filter(started).reverse(),b=xs.filter(x=>!started(x));
   const here=cardsIn(L.filter(x=>x.s===cur)).length,all=cardsIn(L).length;
   $("studyBar").innerHTML=!all?"<p>Write a question in any lecture to study it as flashcards.</p>"
     :(here?`<button type="button" class="primary" data-study="sub">Study ${cur} (${here})</button>`:"")
@@ -1208,8 +1220,8 @@ function planImport(i,data){
     have.add(q);add.push({id:uid(),q,a:(e.a||"").trim()})});
   return{add,bad,dup}}
 function openImp(){
-  const cur=subNow(),pick=(L.filter(x=>x.s===cur&&started(x)).pop()||L.find(x=>x.s===cur)||L[0]).i;
-  $("impLec").innerHTML=ORD().map(s=>`<optgroup label="${esc(s)}">${L.filter(x=>x.s===s).map(x=>`<option value="${x.i}">${x.i}. ${esc(x.t)}</option>`).join("")}</optgroup>`).join("");
+  const cur=subNow(),pick=(SO(cur).filter(started).pop()||SO(cur)[0]||L[0]).i;
+  $("impLec").innerHTML=ORD().map(s=>`<optgroup label="${esc(s)}">${SO(s).map(x=>`<option value="${x.i}">${x.i}. ${esc(x.t)}</option>`).join("")}</optgroup>`).join("");
   $("impLec").value=pick;$("impFile").value=$("impTxt").value=$("impErr").textContent="";
   showImpView(1);
   $("impD").showModal();one($("impD"),phone.matches?"sheet":"dialog",0,{dur:560});$("impFile").focus()}
@@ -1427,6 +1439,25 @@ $("rows").addEventListener("change",e=>{const t=e.target;
 $("sections").addEventListener("change",e=>{const s=e.target.dataset.sec;if(!s)return;L.filter(x=>x.s===s).forEach(x=>{if(e.target.checked)delete st.skip[x.i];else st.skip[x.i]=1});save();render()});
 $("sections").addEventListener("click",e=>{const b=e.target.closest("[data-mv]");if(!b||st.locked)return;const o=ORD(),k=+b.dataset.mv,j=k+ +b.dataset.dir;if(j<0||j>=o.length)return;[o[k],o[j]]=[o[j],o[k]];swap(".srow",el=>el.querySelector("[data-sec]").dataset.sec,()=>{st.order=o;save();render()});const nb=document.querySelector(`[data-mv="${j}"][data-dir="${b.dataset.dir}"]`);(nb&&!nb.disabled?nb:document.querySelector(`[data-mv="${j}"]:not(:disabled)`))?.focus()});
 $("resetOrder").addEventListener("click",()=>{if(st.locked)return;swap(".srow",el=>el.querySelector("[data-sec]").dataset.sec,()=>{st.order=null;save();render()})});
+/* ---- lecture order: drag a handle to move a lecture inside its subject ---- */
+function setReord(on){REORD=on&&!st.locked;document.body.classList.toggle("reord",REORD);$("reordBtn").setAttribute("aria-pressed",REORD);$("reordBtn").textContent=REORD?"Done":"Reorder lectures";render()}
+$("reordBtn").addEventListener("click",()=>setReord(!REORD));
+$("reordReset").addEventListener("click",()=>{if(st.locked||!st.lord)return;st.lord=null;save();render()});
+let gdrag=null;
+$("rows").addEventListener("pointerdown",e=>{const g=e.target.closest("[data-grip]");if(!g||st.locked||e.button!==0||!e.isPrimary)return;
+  const tr=g.closest("tr");gdrag={tr,sec:tr.dataset.lsec,id:g.pointerId};tr.classList.add("dragging");
+  try{g.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault()});
+$("rows").addEventListener("pointermove",e=>{if(!gdrag)return;
+  if(e.clientY<70)scrollBy(0,-14);else if(e.clientY>innerHeight-70)scrollBy(0,14);
+  const over=document.elementsFromPoint(e.clientX,e.clientY).map(el=>el.closest?.("tr[data-lrow]")).find(r=>r&&r!==gdrag.tr&&r.dataset.lsec===gdrag.sec);
+  if(!over)return;const r=over.getBoundingClientRect(),after=e.clientY>r.top+r.height/2;
+  if(after?over.nextElementSibling!==gdrag.tr:over.previousElementSibling!==gdrag.tr)over.parentNode.insertBefore(gdrag.tr,after?over.nextSibling:over)});
+const endDrag=keep=>{if(!gdrag)return;const d=gdrag;gdrag=null;d.tr.classList.remove("dragging");
+  const ids=[...$("rows").querySelectorAll("tr[data-lrow]")].filter(r=>r.dataset.lsec===d.sec).map(r=>+r.dataset.lrow);
+  if(keep&&ids.join()!==SO(d.sec).map(x=>x.i).join()){st.lord=Object.assign({},st.lord||{},{[d.sec]:ids});save()}
+  render()};
+$("rows").addEventListener("pointerup",()=>endDrag(true));
+$("rows").addEventListener("pointercancel",()=>endDrag(false));
 $("selAll").addEventListener("click",()=>{st.skip={};save();render()});
 $("selNone").addEventListener("click",()=>{L.forEach(x=>st.skip[x.i]=1);save();render()});
 $("start").addEventListener("change",e=>{if(e.target.value){st.start=e.target.value;save();render()}});
